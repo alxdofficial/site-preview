@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-view 3D reconstruction, Alex Ding (mockup)</title>
+<meta name="description" content="A robot’s workspace rebuilt in 3D from six fixed cameras. Turn it, replay it, or stand where a camera stood."><meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="icon" href="assets/icon.svg"><link rel="preload" href="assets/fonts/PlayfairDisplay.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/menu.css">
+</head>
+<body data-page="project">
+<a class="skip" href="#main">Skip to the project</a>
+<div class="top">
+  <header class="nav">
+    <a class="mark" href="index.html">Alex Ding</a>
+    <nav aria-label="Main"><ul><li><a href="index.html#about" data-menu="about">About</a></li><li><a href="index.html#cv">CV</a></li></ul></nav>
+    <a class="btn commit" href="index.html#write"><span class="label">Email me</span></a>
+  </header>
+</div>
+<main id="main">
+  <header class="open"><a class="mark back" href="index.html">Alex Ding</a><h1>Multi-view 3D reconstruction</h1><p class="lede">Six fixed cameras filmed a robot moving blocks between boxes. This is the same table, rebuilt in 3D, with the same motion played back inside it.</p></header>
+  <section class="player" aria-label="Replay">
+  <div class="replay" data-plate="replay" tabindex="0" role="application" aria-label="3D scene. Drag, or use the arrow keys, to turn it."><canvas></canvas></div>
+  <div class="deck"><button class="btn" id="play" type="button"><span class="label">Pause</span></button><input id="time" type="range" min="0" max="1000" value="60" aria-label="Position in the recording"></div>
+  <div class="cams" role="group" aria-label="Stand where a camera stood">
+    <button type="button" aria-pressed="false" data-cam="cam_104422070044"><img src="assets/cam_104422070044.jpg" width="640" height="360" alt="Camera behind the robot’s right shoulder"></button>
+    <button type="button" aria-pressed="false" data-cam="cam_037522062165"><img src="assets/cam_037522062165.jpg" width="640" height="360" alt="Camera facing the robot across the table"></button>
+    <button type="button" aria-pressed="false" data-cam="cam_036422060215"><img src="assets/cam_036422060215.jpg" width="640" height="360" alt="Camera behind the robot’s left shoulder"></button>
+    <button type="button" aria-pressed="false" data-cam="cam_104122061850"><img src="assets/cam_104122061850.jpg" width="640" height="360" alt="Camera at the far right corner of the table"></button>
+    <button type="button" aria-pressed="false" data-cam="cam_105422061350"><img src="assets/cam_105422061350.jpg" width="640" height="360" alt="Camera above the left side of the table"></button>
+    <button type="button" aria-pressed="false" data-cam="cam_f0461559"><img src="assets/cam_f0461559.jpg" width="640" height="360" alt="Camera at the end of the table"></button>
+  </div>
+  <p class="under meta">Drag the scene to turn it. Choose a photograph to stand where that camera stood.</p>
+  </section>
+
+  <section class="how">
+    <div class="photo" data-plate="register" data-cam="cam_037522062165" data-u="0.06" data-at=".5,.72"><img src="assets/cam_037522062165.jpg" width="640" height="360" alt="Photograph of the robot from across the table"><canvas aria-hidden="true"></canvas><div class="lens"></div></div>
+    <div class="words"><h2>The copy lines up with the photograph.</h2><p>Outside the lens is what one camera saw. Inside is the 3D copy, drawn from that camera’s exact position.</p><p>The arm and boxes are separate objects, so the scene can be played back, paused or changed.</p></div>
+  </section>
+  <a class="next" href="index.html#wearable"><div class="words"><p class="meta">Next</p><h2>IMU foundation model</h2></div><div data-plate="worn"><canvas></canvas></div></a>
+</main>
+<footer class="foot"><p>Robot recording: RH20T (Fang et al.), cut, resized and rebuilt in 3D. The scene and its pictures are shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p></footer>
+<script type="module" src="assets/site.js"></script>
+</body>
+</html>

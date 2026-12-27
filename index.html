@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alex Ding, machine perception research (mockup)</title>
+<meta name="description" content="Work by Alex Ding, a PhD student in computer science at HKUST: 3D reconstruction, wearable sensing, video editing agents and drone detection."><meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="icon" href="assets/icon.svg"><link rel="preload" href="assets/fonts/PlayfairDisplay.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/menu.css">
+</head>
+<body data-page="home">
+<a class="skip" href="#contents">Skip to contents</a>
+<div class="top">
+  <header class="nav">
+    <a class="mark" href="index.html">Alex Ding</a>
+    <nav aria-label="Main"><ul><li><a href="#about" data-menu="about">About</a></li><li><a href="#cv">CV</a></li></ul></nav>
+    <a class="btn commit" href="#write"><span class="label">Email me</span></a>
+  </header>
+</div>
+<main>
+<section class="issue" id="contents" data-lens-area>
+  <div class="text">
+    <div class="who">
+      <h1>Alex Ding</h1>
+      <p class="lede">PhD student in computer science at HKUST, in Hong Kong.</p>
+    </div>
+    <ol class="contents" role="list">
+      <li><a href="rebuild.html" data-for="rebuild" data-on><b>Multi-view 3D reconstruction</b><span class="sub"><span>A robot workspace rebuilt from six fixed cameras, with its recorded motion replayed in 3D.</span></span></a></li>
+      <li><a href="#wearable" data-for="worn"><b>IMU foundation model</b><span class="sub"><span>Open-vocabulary activity recognition for any device and body placement, adapting during deployment without parameter updates.</span></span></a></li>
+      <li><a href="#cut" data-for="cut"><b>Agentic video editing</b><span class="sub"><span>A tool-calling agent that indexes hours of footage, plans the story and builds an editable timeline.</span></span></a></li>
+      <li><a href="#chase" data-for="chase"><b>Motion-compensated drone detection</b><span class="sub"><span>Estimates the camera’s ego-motion between frames and searches the pixels that disagree with it.</span></span></a></li>
+    </ol>
+  </div>
+  <figure class="stage">
+    <div class="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div data-plate="rebuild" data-id="rebuild" class="on" role="img" aria-label="A robot arm and three open boxes on a dark table, drawn as thousands of points that sharpen under a round lens"><canvas></canvas><div class="lens"></div></div>
+    <div data-plate="worn" data-id="worn" data-off="1" role="img" aria-label="A moving stick figure wearing a watch and a phone, their signals over time, and a memory bank whose guesses settle as it fills"><canvas></canvas></div>
+    <div data-plate="cut" data-id="cut" data-off="1" role="img" aria-label="An editing agent’s conversation and tool calls, with the footage it finds and the timeline it builds"><canvas></canvas></div>
+    <div data-plate="chase" data-id="chase" data-off="1" role="img" aria-label="Streaks of ground moving under a camera; inside the lens only a small drone still moves"><canvas></canvas><div class="lens"></div></div>
+  </figure>
+</section>
+
+<section class="feature f-rebuild">
+  <div>
+    <h2>Multi-view 3D reconstruction</h2>
+    <p>Six cameras watch a robot move blocks between boxes. From those recordings we rebuild the table, the boxes and the arm in 3D, then replay the motion inside the copy.</p>
+    <p class="meta">In progress at HKUST</p>
+    <a class="btn" href="rebuild.html"><span class="label">Open the reconstruction</span></a>
+  </div>
+  <figure>
+    <div class="photo" data-plate="register" data-cam="cam_104422070044" data-u="0.06" data-at=".72,.45"><img src="assets/cam_104422070044.jpg" width="640" height="360" alt="Photograph of a white robot arm reaching over pink, blue and pale blue boxes"><canvas aria-hidden="true"></canvas><div class="lens"></div></div>
+    <figcaption>A photo from one camera. Inside the circle: the 3D copy, seen from the same spot.</figcaption>
+  </figure>
+</section>
+
+<section class="feature f-worn" id="wearable">
+  <div class="row">
+    <h2>IMU foundation model</h2>
+    <div><p>A watch, a phone in a pocket and a sensor on the ankle all describe the same walk differently. HALO is a motion model built to cope with that, and to name activities from their descriptions.</p></div>
+  </div>
+  <figure><div data-plate="worn" role="img" aria-label="A moving stick figure wearing a watch and a phone, their signals over time, and a memory bank whose guesses settle as it fills"><canvas></canvas></div><figcaption>Illustration, not real data.</figcaption></figure>
+</section>
+
+<section class="feature f-cut" id="cut">
+  <figure><div data-plate="cut" role="img" aria-label="An editing agent’s conversation and tool calls, with the footage it finds and the timeline it builds"><canvas></canvas></div><figcaption>Illustration, not real data.</figcaption></figure>
+  <div>
+    <h2>Agentic video editing</h2>
+    <p>An editing agent watches long footage, plans a story, picks the shots, adds narration and music, and hands back a timeline you can keep editing. You can stop it at any point and change its mind.</p>
+  </div>
+</section>
+
+<section class="feature f-chase" id="chase">
+  <figure><div data-plate="chase" role="img" aria-label="Ground streaming beneath a moving camera, with one small drone moving against it"><canvas></canvas><div class="lens"></div></div></figure>
+  <div class="row">
+    <h2>Motion-compensated drone detection</h2>
+    <div>
+      <p>When one drone hunts another, its camera moves, so everything in view moves too. Below the horizon the target is a few pixels against trees and rooftops.</p>
+      <p>The detector compares consecutive frames, works out the camera’s own motion, and looks hardest at whatever disagrees with it.</p>
+      <p class="meta">Defence Research and Development Canada, 2023 to 2024</p>
+      <figcaption>Illustration. Inside the circle, the camera’s own motion is taken away, so only trees, roofs and the target still move.</figcaption>
+    </div>
+  </div>
+</section>
+
+<section class="about" id="about">
+  <div class="portrait">Portrait goes here, once Alex picks one</div>
+  <div class="bio">
+    <h2>Canadian, now in Hong Kong. I started my PhD at HKUST in September 2026, after computer science at UBC.</h2>
+    <ul class="jobs" id="jobs" role="list">
+      <li><span class="data">2026 to now</span><span><strong>HKUST</strong>, PhD student</span></li>
+      <li><span class="data">2024 to 2026</span><span><strong>Memories.ai</strong>, research scientist: video understanding and editing agents</span></li>
+      <li><span class="data">2025</span><span><strong>Zepp Health</strong>, research scientist co-op: health and nutrition agents</span></li>
+      <li><span class="data">2024</span><span><strong>Motorola Solutions</strong>, imaging co-op: dehazing and glare correction</span></li>
+      <li><span class="data">2024</span><span><strong>Ribbit</strong>, perception co-op: spotting aircraft around autonomous cargo planes</span></li>
+      <li><span class="data">2023 to 2024</span><span><strong>Defence Research and Development Canada</strong>, drone detection and tracking</span></li>
+    </ul>
+    <a class="btn commit" id="cv" href="#cv"><span class="label">Read the CV</span></a>
+  </div>
+</section>
+</main>
+<footer class="end" id="write">
+  <h2>Write to me.</h2>
+  <div class="links"><a class="btn commit" href="#write"><span class="label">HKUST email</span></a><a class="btn" href="https://github.com/alxdofficial"><span class="label">GitHub</span></a><a class="btn" href="https://www.linkedin.com/in/alexdingzihan"><span class="label">LinkedIn</span></a><a class="btn" href="#write"><span class="label">Google Scholar</span></a></div>
+  <small>Robot scene from the RH20T dataset (Fang et al.), shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Film frames from Georges Méliès, A Trip to the Moon (1902), public domain, via Wikimedia Commons. The other pictures are illustrations.</small>
+</footer>
+<script type="module" src="assets/site.js"></script>
+</body>
+</html>
