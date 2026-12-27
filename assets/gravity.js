@@ -9,148 +9,128 @@ export const rod = (x0, y0, x1, y1, m = 5, reach = 70, a = 1) => { if (mass.rods
 export const gate = (x, y, w, h, band, out = 1, into = 1) => { if (mass.gates.length < 4) mass.gates.push([x, y, w, h, band, out, into]); };
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-/* ── The edges of the screen. Whatever crosses one is flattened against it and smears out to the sides, like putty. ──
-   In the last H px before an edge the page is compressed: things still off screen are already squashed into view,
-   and the closer to the edge, the flatter and wider they get. No light and no colour. */
-const KEEP = 40; // drawn past the edge, so a late frame never shows a gap
-export const field = { H: 200, top: 0, bottom: 0, y: 0, off: 0, W: innerWidth, V: innerHeight, DEPTH: 1.3, SPREAD: .95 };
-let lastY = scrollY, push = 0, strips = null;
-// Gentle at rest and strong while scrolling, so whatever you stop on is easy to read.
-export function feel() {
-  const y = scrollY, v = Math.abs(y - lastY); lastY = y;
-  push += (Math.min(1, v / 22) - push) * (v / 22 > push ? .3 : .06);
-  field.W = document.documentElement.clientWidth; field.V = innerHeight; field.H = Math.min(240, Math.max(110, innerHeight * .24));
-  const s = still ? 0 : .34 + .66 * push, left = document.documentElement.scrollHeight - innerHeight - y;
-  field.top = s * Math.min(1, Math.max(0, y) / 160); field.bottom = s * Math.min(1, Math.max(0, left) / 160) * Math.min(1, Math.max(0, y) / 60);
-  if (still) return;
-  // The browser paints a page scrolled to a fraction of a pixel at the nearest whole one.
-  field.y = Math.round(y * devicePixelRatio) / devicePixelRatio; field.off = y - field.y;
-  // Pictures are redrawn into two strips that lie on the page itself, so they scroll in step with it.
-  strips ??= ['top', 'bottom'].map((n) => { const cv = document.createElement('canvas'); cv.className = 'edge'; cv.setAttribute('aria-hidden', 'true'); document.body.prepend(cv); return { cv, c: cv.getContext('2d'), low: n === 'bottom', used: false }; });
-  const d = Math.min(devicePixelRatio, 2), hh = Math.round(field.H);
-  for (const e of strips) {
-    e.keep = e.low ? Math.min(KEEP, Math.max(0, Math.floor(left))) : Math.min(KEEP, Math.floor(y)); e.d = d; e.h = hh;
-    const w = Math.round(field.W * d), h = (hh + KEEP) * d; if (e.cv.width !== w || e.cv.height !== h) { e.cv.width = w; e.cv.height = h; e.cv.style.width = field.W + 'px'; e.cv.style.height = hh + KEEP + 'px'; }
-    if (e.used) { e.c.setTransform(1, 0, 0, 1, 0, 0); e.c.clearRect(0, 0, w, h); } else if (e.shown) { e.cv.style.display = 'none'; e.shown = false; }
-    e.used = false; e.y = field.y;
-  }
-}
-// How far from the edge (in H) a thing really is when it is seen at v, and the way back.
+/* ── The edges of the screen. Whatever crosses one is flattened against it and spreads to the sides, like putty. ──
+   Nothing here runs while the page scrolls. Each paragraph, and each horizontal band of a picture, gets one animation tied to
+   its own position on the screen, worked out once. The browser then moves it together with the scroll itself, so it can never
+   lag behind a finger. Browsers without scroll-tied animations simply show the page flat. No light and no colour. */
+const can = !still && 'ViewTimeline' in window && 'animate' in Element.prototype;
+const PULL = .24, SPREAD = .09, STEP = 10;     // how far off-screen things are drawn in, how much they widen, px of scroll between key poses
+const LAP = 2;                                 // device rows each band repeats below itself, so no hairline shows between bands
+let V = innerHeight, W = document.documentElement.clientWidth, Z = 0;
+const zone = () => { V = innerHeight; W = document.documentElement.clientWidth; Z = Math.min(150, Math.max(56, V * .16)); }; zone();
+// How far from the edge (in Z) a thing really is when it is seen at v, and the way back.
 const real = (v, P) => v < 0 ? -P + (1 + 4 * P) * v : v >= 1 ? v : v - P * (1 - v) ** 4;
 const seen = (g, P) => { if (g >= 1) return g; if (g <= -P) return (g + P) / (1 + 4 * P); let v = 0; for (let i = 0; i < 9; i++) v -= (real(v, P) - g) / (1 + 4 * P * (1 - v) ** 3); return v; };
-const wide = (v, S) => 1 + field.SPREAD * S * (1 - Math.min(1, Math.max(0, v))) ** 3;
-// The point that stays put while something spreads: nearer to whichever side of the screen it already sits on, so it fills the screen instead of leaving it.
-const anchor = (L, R) => { const free = field.W - (R - L); return free < 24 ? (L + R) / 2 : Math.min(R, Math.max(L, L * field.W / free)); };
+const wide = (v, S) => 1 + SPREAD * S * (1 - Math.min(1, Math.max(0, v))) ** 2;
 
-// Things side by side share the gap between them, so nothing smears over its neighbour. Words also stay on the screen; pictures may run off it.
-const fences = new Map(); let fenced = false;
-function fence() {
-  fenced = true; fences.clear(); const all = [], { W } = field;
-  for (const [b, list] of blocks) { const r = b.getBoundingClientRect(); if (list.stale) measure(b, list, r); if (r.height) all.push({ key: list, L: r.left + list.l, R: r.left + list.r, t: r.top, b: r.bottom, text: true }); }
-  document.querySelectorAll('main [data-plate] > canvas:not(.rig), main figure > img').forEach((el) => { if (el.closest('.stage')) return; const r = el.getBoundingClientRect(); if (r.height) all.push({ key: el, L: r.left, R: r.right, t: r.top, b: r.bottom }); });
-  for (const a of all) {
-    let l = a.text ? Math.min(a.L, W * .012) : -Infinity, r = a.text ? Math.max(a.R, W * .988) : Infinity;
-    for (const o of all) if (o !== a && Math.min(a.b, o.b) - Math.max(a.t, o.t) > 2) { if (o.R <= a.L) l = Math.max(l, a.L - (a.L - o.R) * .42); else if (o.L >= a.R) r = Math.min(r, a.R + (o.L - a.R) * .42); }
-    // A picture with a neighbour on one side leans only a little way off the screen on the other.
-    if (!a.text && isFinite(l) !== isFinite(r)) { if (isFinite(l)) r = Math.max(a.R, W * 1.1); else l = Math.min(a.L, -W * .1); }
-    const w = a.R - a.L, D = r - l, A = field.SPREAD, L = a.L, R = a.R;
-    // [the point that stays put, how much of the full spread fits]
-    fences.set(a.key, isFinite(D) ? (D - w < 1 ? [(L + R) / 2, 0] : [(L * D - l * w) / (D - w), Math.min(1, (D / w - 1) / A)]) : isFinite(l) ? [L + (L - l) / A, 1] : isFinite(r) ? [R - (r - R) / A, 1] : [anchor(L, R), 1]);
-  }
+/* One thing: its place in the document (T, L), its size, the x that stays put while it spreads, and how much of the spread fits. */
+function pose(o, y, low, end) {
+  // The very start and end of the page are left alone.
+  const S = low ? Math.min(1, Math.max(0, end - y) / 200) * Math.min(1, Math.max(0, y) / 140) : Math.min(1, Math.max(0, y) / 160), P = Math.max(1e-4, S * PULL);
+  const top = o.T - y, bot = top + o.h, n = (d) => seen(d / Z, P);
+  const vt = n(low ? V - top : top), vb = n(low ? V - bot : bot), y0 = low ? V - vt * Z : vt * Z, y1 = low ? V - vb * Z : vb * Z;
+  const f = (v) => 1 + (wide(v, S) - 1) * o.fit, h = y1 - y0, ty = y0 - top, ax = o.ax;
+  if (!o.flare) { const s = (f(vt) + f(vb)) / 2; return `matrix(${s.toFixed(5)},0,0,${(h / o.h).toFixed(5)},${(ax * (1 - s)).toFixed(3)},${ty.toFixed(3)})`; }
+  // A band of a picture: its top and bottom widen by different amounts, so its sides lean and every band meets the next exactly.
+  const s0 = f(vt), k = s0 / f(vb), g = (k - 1) / o.h, a = h * k / o.h;
+  return `matrix3d(${s0.toFixed(6)},0,0,0,${(ax * g).toFixed(8)},${(ty * g + a).toFixed(6)},0,${g.toFixed(9)},0,0,1,0,${(ax * (1 - s0)).toFixed(4)},${ty.toFixed(4)},0,1)`;
 }
-addEventListener('load', () => { fenced = false; }); addEventListener('resize', () => { fenced = false; });
+/* A browser only runs an animation by itself if the thing has no second one. So each thing carries the animation of the edge it is
+   nearer to, and changes over around the middle of the screen, where nothing is squashed and the change cannot be seen. */
+function attach(o, low) {
+  detach(o); o.low = low; if (!o.ready || o.h > V - 2 * Z || o.h < 1) return;
+  const end = document.documentElement.scrollHeight - V, D = PULL * Z, y0 = low ? o.T - V - D : o.T - Z, y1 = low ? o.T - V + Z + o.h : o.T + o.h + D; if (y1 < 0 || y0 > end) return;
+  const kept = low ? 'poseLow' : 'poseHigh';
+  if (!o[kept]) {
+    // Key poses sit on the same scroll positions for every band, so neighbours agree in between too.
+    const at = [y0]; for (let y = Math.floor(y0 / STEP) * STEP + STEP; y < y1 - .01; y += STEP) at.push(y); at.push(y1);
+    o[kept] = at.map((y) => ({ offset: Math.min(1, (y - y0) / (y1 - y0)), transform: pose(o, y, low, end) }));
+  }
+  const range = low ? [`cover ${-D}px`, `cover ${Z + o.h}px`] : [`cover calc(100% - ${o.eh + Z}px)`, `cover calc(100% + ${D - (o.eh - o.h)}px)`];
+  try { o.run = o.el.animate(o[kept], { timeline: new ViewTimeline({ subject: o.el, axis: 'block' }), rangeStart: range[0], rangeEnd: range[1], fill: 'none', easing: 'linear' }); } catch (e) { console.warn('edge', e.message); }
+}
+const detach = (o) => { o.run?.cancel(); o.run = null; };
+const owner = new WeakMap(), half = (key, rootMargin) => new IntersectionObserver((es) => es.forEach((e) => {
+  const o = owner.get(e.target); if (!o) return; o[key] = e.isIntersecting;
+  if (o.up && o.down) { if (!o.run) attach(o, o.low ?? true); } else if (o.up || o.down) { if (!o.run || o.low !== o.down) attach(o, o.down); } else detach(o);
+}), { rootMargin });
+const upper = can && half('up', '70% 0px -50% 0px'), lower = can && half('down', '-50% 0px 70% 0px');
+const watch = (o) => { if (owner.get(o.el) === o) return; owner.set(o.el, o); upper.observe(o.el); lower.observe(o.el); };
+const unwatch = (o) => { detach(o); owner.delete(o.el); if (can) { upper.unobserve(o.el); lower.unobserve(o.el); } };
 
-/* Pictures: `cv` is what is on the page at `r`; `srcs` are the canvases or images that make it up. */
-export function press(cv, r, srcs = [cv], alpha = 1) {
-  if (!strips) return;
-  // The browser snaps a picture to whole device pixels; the squash has to meet it on the same row.
-  const u = devicePixelRatio, snap = (n) => Math.round(n * u) / u, at = r.top + field.off - (srcs[0] !== cv && cv.nudge || 0), top0 = snap(at), hgt = snap(at + r.height) - top0, rest = r.height - hgt; r = { left: r.left, right: r.right, width: r.width, top: top0, height: hgt, bottom: top0 + hgt };
-  let cutT = 0, cutB = 0;
-  for (const e of strips) {
-    const S = e.low ? field.bottom : field.top, P = S * field.DEPTH, H = e.h, V = field.V; if (S < .01) continue;
-    // Near and far side of the picture, as distances from this edge.
-    const a = e.low ? V - r.bottom : r.top, b = e.low ? V - r.top : r.bottom; if (a >= H || b <= -H * P - KEEP) continue;
-    if (e.low) cutB = Math.min(r.height, H - a); else cutT = Math.min(r.height, H - a);
-    if (!e.used) { e.used = true; if (!e.shown) { e.cv.style.display = 'block'; e.shown = true; } e.cv.style.transform = `translateY(${(e.low ? e.y + V - H : e.y - KEEP).toFixed(3)}px)`; }
-    const c = e.c, d = e.d, [ax, fit] = fences.get(cv) ?? [anchor(r.left, r.right), 1], from = Math.max(-e.keep, Math.floor(seen(a / H, P) * H)), to = Math.min(H, Math.ceil(seen(b / H, P) * H));
-    c.setTransform(d, 0, 0, d, 0, 0); c.globalCompositeOperation = 'lighter'; // equal shares that add up to one, so see-through parts keep their brightness
-    for (let v = from; v < to; v++) {
-      const s0 = Math.max(a, real(v / H, P) * H), s1 = Math.min(b, real((v + 1) / H, P) * H); if (s1 <= s0) continue;
-      const m = (v + .5) / H, sx = 1 + (wide(m, S) - 1) * fit, x = ax + (r.left - ax) * sx, w = r.width * sx, dy = e.low ? H - v - 1 : KEEP + v, top = e.low ? b - s1 : s0 - a;
-      // The smear: the same line laid down a few times, drawn out sideways.
-      const o = 34 * S * (1 - Math.max(0, Math.min(1, m))) ** 4, n = o < 1 ? 0 : Math.min(3, Math.ceil(o / 5));
-      for (const q of srcs) { const qw = q.width, k = qw / r.width; for (let i = 0; i <= n * 2; i++) { const f = i ? Math.ceil(i / 2) / n * (i % 2 ? 1 : -1) : 0; c.globalAlpha = alpha / (n * 2 + 1); c.drawImage(q, 0, top * k, qw, (s1 - s0) * k, x + f * o, dy, w, 1); } }
-    }
-    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+/* Pictures are shown as a stack of bands. `strip` keeps them; `fill` copies a finished picture into the ones on screen. */
+const strips = [];
+export function strip(host) { const s = { host, bands: [], w: 0, h: 0, d: 1 }; host.classList.add('banded'); strips.push(s); return s; }
+export function cutUp(s, w, h, d) {
+  if (s.w === w && s.h === h && s.d === d) return; Object.assign(s, { w, h, d });
+  const Wd = Math.round(w * d), Hd = Math.round(h * d), ph = can ? Math.round(Math.max(64, Math.round(Z / 2.2 / 8) * 8) * d) : Hd, n = Math.max(1, Math.round(Hd / ph));
+  s.bands.splice(n).forEach((b) => { unwatch(b); b.el.remove(); });
+  for (let i = 0; i < n; i++) {
+    let b = s.bands[i]; if (!b) { const el = document.createElement('canvas'); el.className = 'band'; el.setAttribute('aria-hidden', 'true'); (i ? s.bands[i - 1].el : s.host.querySelector(':scope > .poster, :scope > img') ?? { after: (x) => s.host.prepend(x) }).after(el); b = s.bands[i] = { el, c: el.getContext('2d', { alpha: false }), flare: true }; }
+    detach(b); b.ready = false; b.y = i * ph; b.rows = (i === n - 1 ? Hd : (i + 1) * ph) - b.y; const all = b.rows + (i === n - 1 ? 0 : LAP);
+    b.el.width = Wd; b.el.height = all; b.el.style.cssText = `top:${b.y / d}px;width:${w}px;height:${all / d}px`; b.h = b.rows / d; b.eh = all / d; b.blank = true;
   }
-  const clip = cutT + cutB >= r.height ? 'inset(100%)' : cutT || cutB ? `inset(${cutT.toFixed(4)}px 0 ${(cutB && cutB + rest).toFixed(4)}px 0)` : '';
-  const nudge = clip ? +(top0 - at).toFixed(4) : 0;
-  for (const q of new Set([cv, ...srcs])) { if (q.pressed !== clip) { q.pressed = clip; q.style.clipPath = clip; } if ((q.nudge || 0) !== nudge) { q.nudge = nudge; q.style.translate = nudge ? `0 ${nudge}px` : ''; } }
+  lay();
+}
+const GROUND = getComputedStyle(document.documentElement).getPropertyValue('--ground').trim() || '#1E2224';
+export function fill(s, r, srcs, every) {
+  const m = PULL * Z + 170;
+  for (const b of s.bands) {
+    const top = r.top + b.y / s.d; if (!every && (top > V + m || top + b.h < -m)) continue; b.blank = false;
+    const { width: w, height: h } = b.el; b.c.fillStyle = GROUND; b.c.fillRect(0, 0, w, h); for (const q of srcs) b.c.drawImage(q, 0, b.y, w, h, 0, 0, w, h);
+  }
+  if (!s.live) { s.live = true; s.host.classList.add('live'); }
 }
 
-/* ── Text: letters of headings, words of paragraphs ── */
-const items = [], blocks = new Map(), photos = [];
-function split(node, letters) {
-  const p = node.parentElement, out = document.createDocumentFragment(), made = [], parts = node.data.split(/([ \n\t]+|(?<=[a-z]-)(?=[a-z]))/i).filter(Boolean); // a hyphenated word may still wrap at its hyphen
-  // A word that touches a neighbouring element without a space stays plain text, so punctuation never wraps on its own.
-  const glued = [!!node.previousSibling && !/^\s/.test(node.data), !!node.nextSibling && !/\s$/.test(node.data)], words = parts.filter((s) => s.trim());
-  let k = 0;
-  for (const s of parts) {
-    if (!s.trim()) { out.append(s); continue; }
-    const first = k === 0, last = k === words.length - 1; k++;
-    // A comma straight after a bold name rides inside that name's last word, in its own weight and colour, so the two bend as one.
-    if (first && glued[0] && !letters) { const host = [...(node.previousSibling.querySelectorAll?.('.fall') ?? [])].pop(); if (host) { const cs = getComputedStyle(p), t = document.createElement('span'); t.textContent = s; t.style.fontWeight = cs.fontWeight; t.style.color = cs.color; host.append(t); continue; } }
-    if ((first && glued[0]) || (last && glued[1])) { out.append(s); continue; }
-    const w = document.createElement('span'); w.className = 'fall';
-    if (letters) for (const ch of s) { const l = document.createElement('span'); l.className = 'fall'; l.textContent = ch; w.append(l); made.push(l); } else { w.textContent = s; made.push(w); }
-    out.append(w);
-  }
-  p.replaceChild(out, node); return made;
-}
+/* ── Words move a paragraph at a time ── */
+const words = [], photos = [];
+const scroller = (el) => { let hit = null; for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (/auto|scroll|hidden/.test(c.overflowX + c.overflowY)) hit = p; } return hit; };
 function gather() {
-  const add = (el, block) => { const it = { el, block, on: false }; items.push(it); if (!blocks.has(block)) blocks.set(block, []); blocks.get(block).push(it); };
-  document.querySelectorAll('main h1, main h2, main h3, main p, main li, main figcaption, .foot p, .foot .sig').forEach((b) => {
-    if (b.closest('nav, .stage, [data-plate], .player, .controls') || b.querySelector('h1, h2, h3, p, li, .btn, button, input')) return;
-    const big = /^H[12]$/.test(b.tagName), nodes = [], it = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); while (it.nextNode()) if (it.currentNode.data.trim()) nodes.push(it.currentNode);
-    // Splitting a heading into letters drops its kerning, so each letter's natural place is measured first and restored after.
-    const fs = parseFloat(getComputedStyle(b).fontSize), nat = [];
-    if (big) { const text = b.textContent.replace(/\s+/g, ' ').trim(); for (const n of nodes) { const r = document.createRange(); for (let i = 0; i < n.data.length; i++) if (n.data[i].trim()) { r.setStart(n, i); r.setEnd(n, i + 1); const q = r.getBoundingClientRect(); nat.push([q.left, q.top]); } } b.setAttribute('aria-label', text); }
-    const made = nodes.flatMap((n) => { if (/flex|grid/.test(getComputedStyle(n.parentElement).display)) { const s = document.createElement('span'); n.replaceWith(s); s.append(n); } return split(n, big); });
-    if (big && made.length === nat.length) { let off = 0, y = null; const now = made.map((l) => l.getBoundingClientRect()); made.forEach((l, i) => { if (y === null || Math.abs(nat[i][1] - y) > 4) { y = nat[i][1]; off = nat[i][0] - now[i].left; return; } const d = nat[i][0] - now[i].left - off; if (Math.abs(d) > .02) l.style.marginLeft = (d / fs).toFixed(4) + 'em'; off += d; }); }
-    made.forEach((el) => add(el, b));
+  document.querySelectorAll('main h1, main h2, main h3, main p, main li, main figcaption, main .btn, .foot p, .foot .sig').forEach((el) => {
+    if (el.closest('nav, .stage, [data-plate], .player, .controls') || (!el.matches('.btn') && el.querySelector('h1, h2, h3, p, li, .btn, button, input'))) return;
+    words.push({ el, block: el, fit: 1 });
   });
-  document.querySelectorAll('main .btn').forEach((el) => { if (!el.closest('[data-plate], .player, .controls')) add(el, el.parentElement); });
-  document.querySelectorAll('main figure > img').forEach((el) => { if (!el.closest('[data-plate], .player')) photos.push(el); });
-  const ro = new ResizeObserver((es) => es.forEach((e) => { blocks.get(e.target).stale = true; }));
-  for (const [b, list] of blocks) { list.stale = true; ro.observe(b); }
+  document.querySelectorAll('main figure > img').forEach((el) => { if (!el.closest('[data-plate], .player')) photos.push({ el, s: null }); });
 }
-function measure(b, list, r) {
-  list.forEach((it) => { if (it.on) { it.el.style.transform = ''; it.was = ''; } });
-  list.forEach((it) => { const q = it.el.getBoundingClientRect(); it.x = q.left + q.width / 2 - r.left; it.y = q.top + q.height / 2 - r.top; it.h = q.height; it.w = q.width; }); list.l = Math.min(...list.map((it) => it.x - it.w / 2)); list.r = Math.max(...list.map((it) => it.x + it.w / 2)); list.stale = false;
-}
-export function fallText() {
-  const { H, V } = field, jobs = [], out = H * (1 + field.DEPTH) + 60; if (!fenced && blocks.size) fence();
-  for (const im of photos) { const r = im.getBoundingClientRect(); if (im.complete && im.naturalWidth && r.bottom > -out && r.top < V + out) jobs.push([im, r]); }
-  for (const [b, list] of blocks) { const r = b.getBoundingClientRect(); if (r.bottom < -out || r.top > V + out) { if (list.live) jobs.push([list, r, 0]); continue; } if (list.stale) { measure(b, list, r); fenced = false; } if (list.live || r.top < H || r.bottom > V - H) jobs.push([list, r, 1]); }
-  for (const [list, r, near] of jobs) {
-    if (list.naturalWidth) { // A photo is copied once at its size on the page, so its rows line up exactly.
-      const d = Math.min(devicePixelRatio, 2), w = Math.round(r.width * d), h = Math.round(r.height * d), q = list.copy ??= document.createElement('canvas');
-      if (q.width !== w || q.height !== h || q.from !== list.currentSrc) { q.width = w; q.height = h; q.from = list.currentSrc; const z = Math.max(w / list.naturalWidth, h / list.naturalHeight), iw = list.naturalWidth * z, ih = list.naturalHeight * z; q.getContext('2d').drawImage(list, (w - iw) / 2, 0, iw, ih); }
-      press(list, r, [q]); continue;
-    }
-    let live = false; const [ax, fit] = fences.get(list) ?? [anchor(r.left + list.l, r.left + list.r), 1];
-    for (const it of list) {
-      const X = r.left + it.x, Y = r.top + it.y, low = Y > V / 2, S = low ? field.bottom : field.top, P = S * field.DEPTH, s = low ? V - Y : Y;
-      if (!near || S < .01 || s - it.h / 2 >= H || s + it.h / 2 < -H * P - KEEP) { if (it.on) { it.el.style.cssText = it.keep; it.on = false; it.was = ''; } continue; }
-      // Its top and bottom are followed separately, so flattened lines pile up but never cross.
-      const n0 = seen((s - it.h / 2) / H, P) * H, n1 = seen((s + it.h / 2) / H, P) * H, v = (n0 + n1) / 2 / H, sx = 1 + (wide(v, S) - 1) * fit, sy = Math.max(.02, (n1 - n0) / it.h);
-      if (!it.on) { it.keep = it.el.style.cssText; it.on = true; } live = true;
-      const now = `matrix(${sx.toFixed(4)},0,0,${sy.toFixed(4)},${((X - ax) * (sx - 1)).toFixed(2)},${(((n0 + n1) / 2 - s) * (low ? -1 : 1)).toFixed(2)})`; if (now === it.was) continue; it.was = now; it.el.style.transform = now;
-      // The smear: faint copies in the text's own colour, straight out to the sides. Never a halo.
-      const o = 9 * S * (1 - Math.min(1, Math.max(0, v))) ** 3, ink = (n) => `color-mix(in srgb, currentColor ${n}%, transparent)`;
-      it.el.style.textShadow = o > .6 ? `${(o * .5).toFixed(1)}px 0 ${ink(45)}, ${(-o * .5).toFixed(1)}px 0 ${ink(45)}, ${o.toFixed(1)}px 0 2px ${ink(30)}, ${(-o).toFixed(1)}px 0 2px ${ink(30)}` : '';
-    }
-    list.live = live;
+/* Measure everything flat, share out the gaps between neighbours, and set the animations again. */
+let due = 0, last = '';
+export function lay() { if (can) { clearTimeout(due); due = setTimeout(measure, 60); } }
+function measure() {
+  zone(); const every = [...words, ...strips.flatMap((s) => s.bands)]; every.forEach(detach); const Y = scrollY, all = [];
+  for (const o of words) {
+    // Titles in a sideways strip move as one: the strip itself is the thing that crosses the edge.
+    const box = scroller(o.block), el = box ?? o.block; o.el = el; o.skip = words.some((q) => q !== o && q.el === el && words.indexOf(q) < words.indexOf(o)); if (o.skip) continue;
+    const r = el.getBoundingClientRect(); if (!r.height) { o.h = 0; continue; } el.classList.add('presses');
+    let q = r; if (!box && !el.matches('.btn')) { const g = document.createRange(); g.selectNodeContents(el); const t = g.getBoundingClientRect(); if (t.width) q = t; }
+    Object.assign(o, { T: r.top + Y, h: r.height, eh: r.height, L: r.left }); all.push({ o: [o], L: q.left, R: q.right, t: r.top, b: r.bottom, text: true });
   }
+  for (const s of strips) {
+    const r = s.host.getBoundingClientRect(); if (!r.height) continue;
+    s.bands.forEach((b) => Object.assign(b, { T: r.top + Y + b.y / s.d, L: r.left, fit: 1 })); all.push({ o: s.bands, L: r.left, R: r.right, t: r.top, b: r.bottom, stage: !!s.host.closest('.stage') });
+  }
+  for (const a of all) {
+    // The point that stays put: nearer to the side of the screen a thing already sits on. Things side by side keep out of each other's way, and words stay on the screen.
+    const w = a.R - a.L, free = W - w; let ax = free < 24 ? (a.L + a.R) / 2 : Math.min(a.R, Math.max(a.L, a.L * W / free)), l = a.text ? W * .012 : -Infinity, r = a.text ? W * .988 : Infinity, fit = 1;
+    if (!a.stage) for (const o of all) if (o !== a && !o.stage && Math.min(a.b, o.b) - Math.max(a.t, o.t) > 2) { if (o.R <= a.L + 1) l = Math.max(l, a.L - (a.L - o.R) * .42); else if (o.L >= a.R - 1) r = Math.min(r, a.R + (o.L - a.R) * .42); }
+    if (isFinite(l) || isFinite(r)) {
+      const A = SPREAD, gl = Math.max(0, a.L - l), gr = Math.max(0, r - a.R); if (gl + gr < w * A) fit = Math.max(0, (gl + gr) / (w * A));
+      ax = Math.min(a.L + (isFinite(gl) ? gl / (A * Math.max(fit, 1e-3)) : w), Math.max(a.R - (isFinite(gr) ? gr / (A * Math.max(fit, 1e-3)) : w), ax));
+    }
+    a.o.forEach((o) => { o.ax = ax - o.L; o.fit = fit; });
+  }
+  last = W + ' ' + document.documentElement.scrollHeight; every.forEach((o) => { if (o.skip) return; o.poseLow = o.poseHigh = null; o.ready = true; watch(o); if (o.up || o.down) attach(o, o.up && o.down ? o.low ?? true : !!o.down); });
 }
-if (!still) document.fonts.ready.then(gather);
+function photo(p) {
+  const im = p.el, go = () => {
+    if (!im.naturalWidth) return; const r = im.getBoundingClientRect(), d = Math.min(devicePixelRatio, 2); if (!r.width) return; p.s ??= strip(im.parentElement);
+    cutUp(p.s, r.width, r.height, d); const q = document.createElement('canvas'), w = q.width = Math.round(r.width * d), h = q.height = Math.round(r.height * d), z = Math.max(w / im.naturalWidth, h / im.naturalHeight), iw = im.naturalWidth * z;
+    q.getContext('2d').drawImage(im, (w - iw) / 2, 0, iw, im.naturalHeight * z); fill(p.s, r, [q], true);
+  };
+  im.addEventListener('load', go); if (im.complete) go(); new ResizeObserver(() => im.complete && go()).observe(im);
+}
+if (can) document.fonts.ready.then(() => {
+  gather(); photos.forEach(photo); measure();
+  // The phone's address bar sliding away changes only the height of the window, not the page: nothing to redo.
+  new ResizeObserver(() => { if (last !== document.documentElement.clientWidth + ' ' + document.documentElement.scrollHeight) lay(); }).observe(document.body);
+  let v = innerHeight; addEventListener('resize', () => { if (Math.abs(innerHeight - v) > 130) { v = innerHeight; lay(); } });
+});

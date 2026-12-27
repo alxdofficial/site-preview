@@ -3,6 +3,7 @@
 // the edits each call makes on the timeline, the person pausing it and changing its mind, and the finished cut.
 // Painter signature matches the others: (c, w, h, t, read, C). There is no lens on this picture, so `read` is ignored.
 import { rod } from './gravity.js';
+import { pic } from './film.js';
 const TAU = Math.PI * 2;
 const rnd = (i, k = 0) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 const rgba = ([r, g, b], a) => `rgba(${r},${g},${b},${a})`;
@@ -17,18 +18,11 @@ const VOICE = [150, 172, 208], MUSIC = [168, 192, 150];
 /* ── Footage: frames from the film, loaded once ── */
 const NAMES = ['assembly', 'workshop', 'loading', 'cannon', 'send-off', 'approach', 'moon-face', 'landing', 'earthrise', 'dream', 'snow', 'caves', 'selenites', 'king', 'escape', 'fall', 'seabed', 'harbour', 'parade'];
 const ID = Object.fromEntries(NAMES.map((n, i) => [n, i]));
-const IMG = typeof Image === 'undefined' ? [] : NAMES.map((n) => {
-  const im = new Image(); im.decoding = 'async';
-  // When a frame arrives, ask for a repaint (matters when motion is reduced and the picture is drawn once).
-  im.onload = () => window.mock?.plates?.forEach((p) => { if (p.kind === 'cut') p.dirty = true; });
-  im.src = new URL(`./film/${n}.jpg`, import.meta.url).href; return im;
-});
-const ok = (id) => IMG[id] && IMG[id].complete && IMG[id].naturalWidth > 0;
 // Draw a frame cropped to fill a box (inset a little to lose the film's black edges).
 function frame(c, id, x, y, w, h, sx0 = 0, sw0 = 1) {
-  if (!ok(id) || w < 1 || h < 1) return; const im = IMG[id], W = im.naturalWidth, H = im.naturalHeight, ins = .05;
+  const q = w < 1 || h < 1 ? null : pic(NAMES[id], w * c.getTransform().a); if (!q) return; const { im, ox, oy, W, H } = q, ins = .05;
   let fw = W * (1 - 2 * ins), fh = H * (1 - 2 * ins); const a = w / h; let sw, sh; if (a > fw / fh) { sw = fw; sh = fw / a; } else { sh = fh; sw = fh * a; }
-  const sx = W * ins + (fw - sw) / 2, sy = H * ins + (fh - sh) / 2; c.drawImage(im, sx + sw * sx0, sy, sw * sw0, sh, x, y, w, h);
+  const sx = W * ins + (fw - sw) / 2, sy = H * ins + (fh - sh) / 2; c.drawImage(im, ox + sx + sw * sx0, oy + sy, sw * sw0, sh, x, y, w, h);
 }
 // Each shot's feature vector: twelve numbers, one per patch, drawn as twelve tinted cells.
 const F = NAMES.map((_, i) => Array.from({ length: 12 }, (_, j) => rnd(i + 1, j + 3)));
@@ -148,7 +142,7 @@ export function cut(c, w, h, t, read, C) {
       for (let j = 0; j < 12; j++) {
         const r = Math.floor(j / 4), q = j % 4, px = tl.x + q * pw + (q - 1.5) * g, py = tl.y + r * ph + (r - 1) * g, tone = cl((p - .3) / .3), fly = io((p - .6) / .4);
         const tx = tl.x + j * cw, ty = tl.y + tl.h + 3, x = lerp(px, tx, fly), y = lerp(py, ty, fly), ww = lerp(pw, cw - 1, fly), hh = lerp(ph, tl.bar, fly);
-        if (tone < 1 && ok(tl.id)) { c.globalAlpha = fade * .7 * (1 - tone); const im = IMG[tl.id], iw = im.naturalWidth * .9, ih = im.naturalHeight * .9; c.drawImage(im, im.naturalWidth * .05 + q * iw / 4, im.naturalHeight * .05 + r * ih / 3, iw / 4, ih / 3, px, py, pw, ph); }
+        const film = tone < 1 ? pic(NAMES[tl.id], tl.w * c.getTransform().a) : null; if (film) { c.globalAlpha = fade * .7 * (1 - tone); const iw = film.W * .9, ih = film.H * .9; c.drawImage(film.im, film.ox + film.W * .05 + q * iw / 4, film.oy + film.H * .05 + r * ih / 3, iw / 4, ih / 3, px, py, pw, ph); }
         if (tone > 0) { c.globalAlpha = fade * tone; c.fillStyle = rgba(FEAT[j % 8], .25 + .7 * f[j]); c.fillRect(x, y, ww, hh); }
       }
       if (p > .6) { c.globalAlpha = fade * base * ease((p - .6) / .4); frame(c, tl.id, tl.x, tl.y, tl.w, tl.h); }

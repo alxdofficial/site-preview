@@ -5,13 +5,13 @@
   --ground-rgb: 30, 34, 36; --ink-rgb: 252, 250, 245; --read-rgb: 165, 228, 214; --answer-rgb: 255, 174, 117; --teal: 165, 228, 214; --orange: 255, 174, 117;
   --dim: #A9ADB0; --line: #3A4043; --press: #1E2224; --glow: .4;
  
-  --serif: "Playfair Display", Georgia, serif; --mono: "JetBrains Mono", ui-monospace, monospace; --sans: "Helvetica Neue", Inter, Arial, sans-serif;
+  --serif: "Playfair Display", "Playfair Stand-in", Georgia, serif; --mono: "JetBrains Mono", ui-monospace, monospace; --sans: "Helvetica Neue", Inter, Arial, sans-serif;
   --m: clamp(20px, 3.4vw, 96px); --gap: clamp(80px, 10.5vw, 220px); --cap: .84rem; --ease: cubic-bezier(.16, 1, .3, 1); --bar: 56px;
 }
 :root { --ground: rgb(var(--ground-rgb)); --ink: rgb(var(--ink-rgb)); --read: rgb(var(--read-rgb)); --answer: rgb(var(--answer-rgb)); }
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
 html { background: var(--ground); color: var(--ink); font: 400 clamp(16px, 9.8px + .5vw, 23px)/1.55 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; scroll-padding-top: 80px; scrollbar-color: var(--line) transparent; accent-color: var(--read); }
-body { overflow-x: clip; }
+html, body { overflow-x: clip; }
 ::selection { background: rgb(var(--teal)); color: #1E2224; }
 a { color: inherit; } canvas, img { display: block; } button { font: inherit; }
 :focus-visible { outline: 2px solid var(--read); outline-offset: 4px; }
@@ -32,7 +32,7 @@ p { text-wrap: pretty; } .data { font: 400 .8rem/1.55 var(--mono); color: var(--
 .btn:focus-visible { outline-offset: -2px; } .btn:not([data-press]):active::before { filter: none; background: rgb(var(--g)); } .btn:active { color: #1E2224; }
 
 /* Pictures */
-[data-plate] { position: relative; overflow: hidden; } [data-plate] canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+[data-plate] { position: relative; overflow: clip; } [data-plate] canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lens { position: absolute; left: 0; top: 0; border: 1px solid var(--read); border-radius: 50%; pointer-events: none; opacity: .75; } .lens.band { border-radius: 0; border-width: 0 1px; }
 figcaption, .cap { font: 400 var(--cap)/1.5 var(--sans); color: var(--dim); } .meta { color: var(--dim); }
 
@@ -184,8 +184,11 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
 @media (max-height: 500px) and (orientation: landscape) { .pic [data-plate] { height: 86svh; } }
 
 /* Text that falls through the edge of the screen (gravity.js): letters of headings, words of paragraphs. */
-.fall { display: inline-block; white-space: pre; transform-origin: 50% 50%; }
 /* The lens draws its own ring of trapped light; the plain ring is only for browsers without WebGL. */
 .lens { border-color: transparent; } .no-bend .lens { border-color: var(--read); }
 /* Pictures squashed against the top and bottom of the screen are drawn here, on the page, under the text. */
-.edge { position: absolute; left: 0; top: 0; z-index: 0; display: none; pointer-events: none; }
+/* Pictures are stacks of bands and words are whole paragraphs; assets/gravity.js ties each to its place on the screen. */
+.banded { position: relative; overflow: visible !important; } [data-plate] canvas.band, .banded > canvas.band { position: absolute; inset: auto; left: 0; transform-origin: 0 0; pointer-events: none; visibility: hidden; } .banded.live > canvas.band { visibility: visible; } .banded.live > img, .banded.live > picture { opacity: 0; }
+.presses { transform-origin: 0 0; }
+/* A still picture of the 3D scene stands in until the live one is ready. It waits a moment, so quick connections never see it. */
+.poster { position: absolute; inset: 0; pointer-events: none; animation: poster .5s 1.4s both; } .poster img { width: 100%; height: 100%; object-fit: cover; } @keyframes poster { from { opacity: 0; } } .banded.live > .poster { opacity: 0; animation: none; }

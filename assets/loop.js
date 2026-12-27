@@ -4,6 +4,7 @@
 // Output: narration, music and a 9:16 crop feed an editable timeline.
 // Painter signature matches the others: (c, w, h, t, inLens, C). There is no lens on this picture, so `inLens` is ignored.
 import { rod } from './gravity.js';
+import { pic } from './film.js';
 const TAU = Math.PI * 2;
 const cl = (x) => Math.min(1, Math.max(0, x)), ease = (x) => 1 - (1 - cl(x)) ** 3, io = (x) => { x = cl(x); return x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2; };
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -15,21 +16,13 @@ const still = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-re
 
 /* ── Footage: frames from the film, loaded once ── */
 const NAMES = ['assembly', 'workshop', 'loading', 'cannon', 'send-off', 'moon-face', 'landing', 'selenites', 'king', 'caves', 'fall', 'snow', 'approach'];
-const IMG = {};
-if (typeof Image !== 'undefined') for (const n of NAMES) {
-  const im = new Image(); im.decoding = 'async';
-  // When a frame arrives, ask for a repaint (matters when motion is reduced and the picture is drawn once).
-  im.onload = () => window.mock?.plates?.forEach((p) => { if (p.kind === 'loop') p.dirty = true; });
-  im.src = new URL(`./film/${n}.jpg`, import.meta.url).href; IMG[n] = im;
-}
-const ok = (n) => IMG[n] && IMG[n].complete && IMG[n].naturalWidth > 0;
 // A frame cropped to fill a box, inset a little to lose the film's black edges. `pan` slides a narrow crop sideways.
 function frame(c, n, x, y, w, h, a, pan = .5) {
   if (w < 1 || h < 1 || a <= 0) return; c.globalAlpha = a;
-  if (!ok(n)) { c.fillStyle = 'rgba(252,250,245,.05)'; c.fillRect(x, y, w, h); return; }
-  const im = IMG[n], W = im.naturalWidth, H = im.naturalHeight, ins = .05, fw = W * (1 - 2 * ins), fh = H * (1 - 2 * ins), ar = w / h;
+  const q = pic(n, w * c.getTransform().a); if (!q) { c.fillStyle = 'rgba(252,250,245,.05)'; c.fillRect(x, y, w, h); return; }
+  const { im, ox, oy, W, H } = q, ins = .05, fw = W * (1 - 2 * ins), fh = H * (1 - 2 * ins), ar = w / h;
   let sw, sh; if (ar > fw / fh) { sw = fw; sh = fw / ar; } else { sh = fh; sw = fh * ar; }
-  c.drawImage(im, W * ins + (fw - sw) * pan, H * ins + (fh - sh) / 2, sw, sh, x, y, w, h);
+  c.drawImage(im, ox + W * ins + (fw - sw) * pan, oy + H * ins + (fh - sh) / 2, sw, sh, x, y, w, h);
 }
 
 /* ── The script. One loop is 10 s. ── */

@@ -1,4 +1,5 @@
 // Real reconstruction drawn as points. Outside the lens: raw samples. Inside: full colour and size.
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const VS = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 p; layout(location=1) in vec3 c; layout(location=2) in float b; layout(location=3) in vec3 n;
@@ -90,16 +91,41 @@ export function orbit(at, dist, az, el, f) {
 export function fromPhoto(c) { const m = c.c2w, k = (j) => [m[0][j], m[1][j], m[2][j]]; return { X: k(0), Y: k(1), Z: k(2), T: k(3), f: c.f / 360 }; }
 export function blend(a, b, t) { const Z = unit(mix(a.Z, b.Z, t)); let X = mix(a.X, b.X, t); X = unit(sub(X, Z.map((v) => v * dot(X, Z)))); return { T: mix(a.T, b.T, t), X, Y: cross(Z, X), Z, f: a.f + (b.f - a.f) * t }; }
 
-let data;
-export function load(base = 'assets/') {
-  return data ??= Promise.all([fetch(base + 'scene.json').then((r) => r.json()), fetch(base + 'scene.bin').then((r) => r.arrayBuffer()), fetch(base + 'motion.bin').then((r) => r.arrayBuffer())])
-    .then(([info, bin, mo]) => ({ info, bin, pose: new Float32Array(mo) }));
+/* ── The scene arrives in stages. Stage 0 is already a fair, coarser copy of everything; later stages fill it in. ──
+   tools/pack_scene.py writes the files: points sorted along a curve and stored as differences, column by column. */
+const url = (n) => new URL(n, import.meta.url), bin = (n) => fetch(url(n)).then((r) => { if (!r.ok) throw new Error(n + ' ' + r.status); return r.arrayBuffer(); });
+const Q = 8, STRIDE = 14, unzig = (v) => (v >>> 1) ^ -(v & 1);
+const scene = { info: null, pose: null, pts: null, have: 0, stage: -1, pace: 0, subs: new Set() };
+function unpack(buf, first, n, bodies) {
+  const cnt = new Uint32Array(buf, 0, bodies + 1), u = new Uint8Array(buf, (bodies + 1) * 4), i16 = new Int16Array(scene.pts, first * STRIDE), u8 = new Uint8Array(scene.pts, first * STRIDE);
+  let o = 0; for (let a = 0; a < 3; a++) { let v = 0; for (let i = 0; i < n; i++) { v += unzig(u[o + i] | u[o + n + i] << 8); i16[i * 7 + a] = v * Q; } o += 2 * n; }
+  const full = (v) => (v << 2) | (v >> 4), dr = new Int8Array(u.buffer, u.byteOffset + o + n, n), db = new Int8Array(u.buffer, u.byteOffset + o + 2 * n, n); let g = 0;
+  for (let i = 0; i < n; i++) { g += unzig(u[o + i]); const k = i * STRIDE + 6; u8[k] = full(g + dr[i]); u8[k + 1] = full(g); u8[k + 2] = full(g + db[i]); }
+  o += 3 * n; const m = n - cnt[bodies], nn = new Int8Array(u.buffer, u.byteOffset + o, m * 3), i8 = new Int8Array(scene.pts, first * STRIDE);
+  let i = 0; for (let b = 0; b <= bodies; b++) for (let c = 0; c < cnt[b]; c++, i++) { u8[i * STRIDE + 9] = b; if (b < bodies) for (let a = 0; a < 3; a++) i8[i * STRIDE + 10 + a] = nn[a * m + i] * 8; }
+}
+function moves(buf, F, B) {
+  const u = new Uint8Array(buf), n = F * B * 7, out = new Float32Array(n);
+  for (let b = 0, o = 0; b < B; b++) for (let k = 0; k < 7; k++) { let v = 0; for (let f = 0; f < F; f++, o++) { v += unzig(u[o] | u[n + o] << 8); out[(f * B + b) * 7 + k] = v / (k < 3 ? 8192 : 16384); } }
+  return out;
+}
+async function stage(i) {
+  const { info } = scene, first = i ? info.stages[i - 1] : 0, t0 = performance.now(), buf = await bin(`scene-${i}.bin`);
+  scene.pace = buf.byteLength * .36 / Math.max(1, performance.now() - t0); // compressed KB a second, roughly
+  unpack(buf, first, info.stages[i] - first, info.bodies); scene.have = info.stages[i]; scene.stage = i; scene.subs.forEach((f) => f(first, scene.have));
+}
+let first, next = null;
+export const load = () => first ??= Promise.all([fetch(url('scene.json')).then((r) => r.json()), bin('motion-q.bin')]).then(async ([info, mo]) => { scene.info = info; scene.pose = moves(mo, info.frames, info.bodies); scene.pts = new ArrayBuffer(info.points * STRIDE); await stage(0); return scene; }).catch((e) => { first = null; throw e; });
+// Ask for more detail, up to `most` points. Slow and metered connections stay with what they have.
+export function refine(most) {
+  if (next || scene.stage < 0 || scene.stage > 1 || scene.info.stages[scene.stage] >= most || navigator.connection?.saveData || scene.pace < (scene.stage ? 260 : 70)) return;
+  next = stage(scene.stage + 1).catch(() => {}).then(() => { next = null; });
 }
 
 export async function cloud(canvas) {
-  const { info, bin, pose } = await load();
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true, failIfMajorPerformanceCaveat: true });
   if (!gl) return null;
+  const { info, pose, pts } = await load();
   const pr = gl.createProgram();
   for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
     const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
@@ -107,7 +133,8 @@ export async function cloud(canvas) {
     gl.attachShader(pr, sh);
   }
   gl.linkProgram(pr); gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, bin, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, info.points * STRIDE, gl.STATIC_DRAW);
+  const put = (a, b) => { gl.bufferSubData(gl.ARRAY_BUFFER, a * STRIDE, new Uint8Array(pts, a * STRIDE, (b - a) * STRIDE)); have = b; api.fresh = true; }; let have = 0;
   [0, 1, 2, 3].forEach((i) => gl.enableVertexAttribArray(i));
   gl.vertexAttribPointer(0, 3, gl.SHORT, false, 14, 0); gl.vertexAttribPointer(1, 3, gl.UNSIGNED_BYTE, true, 14, 6); gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, false, 14, 9); gl.vertexAttribPointer(3, 3, gl.BYTE, true, 14, 10);
   gl.enable(gl.DEPTH_TEST);
@@ -129,14 +156,18 @@ export async function cloud(canvas) {
   const CAMP = new Float32Array(info.cams.flatMap((c) => [c.c2w[0][3], c.c2w[1][3], c.c2w[2][3]]).slice(0, 18));
   const CAMC = new Float32Array([.62,.78,.9, .93,.72,.55, .66,.86,.7, .84,.68,.9, .95,.86,.58, .58,.82,.86]);
   setPose(0);
-  return {
-    info, setPose,
+  const api = {
+    info, setPose, most: Infinity, get count() { return Math.min(have, api.most); },
     draw(cam, o) {                                                        // lens and R in device pixels
       const w = canvas.width, h = canvas.height; gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniformMatrix4fv(loc.M, false, mats); for (const k of 'XYZT') gl.uniform3fv(loc[k], cam[k]);
       gl.uniform3fv(loc.ink, o.ink); gl.uniform3fv(loc.mid, o.mid ?? [.45, 0, 0]); gl.uniform2f(loc.res, w, h); gl.uniform2f(loc.lens, o.lens[0], h - o.lens[1]); gl.uniform2fv(loc.shift, o.shift ?? [0, 0]);
-      gl.uniform1f(loc.f, cam.f); gl.uniform1f(loc.R, o.R); gl.uniform1f(loc.size, o.size ?? .0075); gl.uniform1f(loc.feather, o.feather ?? 0); gl.uniform1f(loc.full, o.full ?? 0); gl.uniform1f(loc.grain, o.grain ?? .5); gl.uniform1f(loc.build, o.build ?? 99); gl.uniform3fv(loc.camP, CAMP); gl.uniform3fv(loc.camC, CAMC);
-      gl.drawArrays(gl.POINTS, 0, info.points);
+      gl.uniform1f(loc.f, cam.f); gl.uniform1f(loc.R, o.R); // Fewer points are drawn larger, so surfaces stay closed. Detail eases in as more points arrive.
+      const n = api.count; shown = still || !shown ? n : shown + (n - shown) * .06; const near = Math.min(have, Math.ceil(shown));
+      gl.uniform1f(loc.size, (o.size ?? .0075) * Math.min(2.1, (info.points / near) ** .36)); gl.uniform1f(loc.feather, o.feather ?? 0); gl.uniform1f(loc.full, o.full ?? 0); gl.uniform1f(loc.grain, o.grain ?? .5); gl.uniform1f(loc.build, o.build ?? 99); gl.uniform3fv(loc.camP, CAMP); gl.uniform3fv(loc.camC, CAMC);
+      gl.drawArrays(gl.POINTS, 0, near);
     },
   };
+  let shown = 0; put(0, scene.have); scene.subs.add(put);
+  return api;
 }

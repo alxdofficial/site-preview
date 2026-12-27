@@ -32,9 +32,10 @@ const WARNED = new Set();
 const guard = (name, f) => { try { return f(); } catch (e) { const k = name + e.message; if (!WARNED.has(k) && WARNED.size < 20) { WARNED.add(k); console.warn(`halo/${name}:`, e.message); } } };
 // Drawing calls into a helper run inside their own save/restore; if one throws halfway, the canvas state it left is unwound.
 const draw = (name, c, f) => { c.save(); let ok = false; guard(name, () => { f(); ok = true; }); if (ok) c.restore(); else for (let i = 0; i < 6; i++) c.restore(); return ok; };
-import('./halo/figure.js').then((m) => { FIG = m; gen++; }).catch(() => {});
-import('./halo/scene.js').then((m) => { SCN = m; }).catch(() => {});
-import('./halo/devices.js').then((m) => { DEV = m; if (m.AXIS) { AX = [m.AXIS.x, m.AXIS.y, m.AXIS.z]; axisTones(); } }).catch(() => {});
+const helpers = [import('./halo/figure.js').then((m) => { FIG = m; gen++; }).catch(() => {}),
+  import('./halo/scene.js').then((m) => { SCN = m; }).catch(() => {}),
+  import('./halo/devices.js').then((m) => { DEV = m; if (m.AXIS) { AX = [m.AXIS.x, m.AXIS.y, m.AXIS.z]; axisTones(); } }).catch(() => {})];
+export const ready = Promise.all(helpers);
 
 /* ── The deployments ── */
 const DEPS = [
