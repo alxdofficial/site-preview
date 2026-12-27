@@ -66,7 +66,7 @@ figcaption, .cap { font: 400 var(--cap)/1.5 var(--sans); color: var(--dim); } .m
 .about { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; padding: calc(var(--gap) * 1.15) var(--m) 0; align-items: start; } .portrait { grid-column: 1 / 5; aspect-ratio: 4 / 5; background: #262B2E; display: grid; place-items: end start; padding: 18px; color: var(--dim); font-size: var(--cap); line-height: 1.4; }
 .about > .bio { grid-column: 6 / 13; } .about h2 { font-size: clamp(2rem, 3.2vw, 5rem); line-height: 1.14; letter-spacing: -.02em; max-width: 17em; } .about .btn { margin-left: -18px; }
 .jobs { list-style: none; padding: 0; margin: clamp(30px, 3.2vw, 64px) 0 18px; scroll-margin-top: 120px; } .jobs li { display: grid; grid-template-columns: 8.6em 1fr; gap: 16px; padding: .5em 0; } .jobs .data { line-height: calc(1.55rem); } .jobs span + span { color: var(--dim); } .jobs strong { font-weight: 500; color: var(--ink); }
-.end { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 0 clamp(28px, 4vw, 96px); align-items: end; padding: calc(var(--gap) * 1.15) var(--m) clamp(28px, 3vw, 56px); } .end h2 { font-size: clamp(3rem, 9vw, 15rem); letter-spacing: -.04em; line-height: .98; margin-left: -.03em; } .end .links { display: flex; flex-wrap: wrap; margin: 20px 0 0 -18px; } .end small { grid-column: 2; grid-row: 1 / 3; font-size: var(--cap); color: var(--dim); line-height: 1.55; padding-bottom: 12px; }
+.end { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 0 clamp(28px, 4vw, 96px); align-items: end; padding: calc(var(--gap) * 1.15) var(--m) clamp(28px, 3vw, 56px); } .end h2 { font-size: clamp(3rem, 9vw, 15rem); letter-spacing: -.04em; line-height: .98; margin-left: -.03em; } .end .links { display: flex; flex-wrap: wrap; margin: 20px 0 0 -18px; }
 
 /* Project page */
 .back { display: none; font: 400 1.35rem/1 var(--serif); letter-spacing: -.02em; text-decoration: none; }
@@ -78,7 +78,8 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
 .under { padding: 12px var(--m) 20px; font-size: var(--cap); }
 .how { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; padding: var(--gap) 0 0; align-items: end; } .how .photo { grid-column: 1 / 9; } .how div.words { grid-column: 9 / 13; padding: 0 var(--m) 0 16px; } .how h2 { font-size: clamp(2rem, 3.2vw, 5rem); margin-bottom: .5em; line-height: 1.08; } .how p + p { margin-top: 1em; }
 .next { display: block; position: relative; text-decoration: none; padding-top: calc(var(--gap) * 1.15); } .next [data-plate] { height: clamp(240px, 27vw, 640px); } .next div.words { padding: 0 var(--m) clamp(16px, 2vw, 40px); } .next h2 { font-size: clamp(3rem, 9vw, 15rem); letter-spacing: -.04em; margin-left: -.03em; transition: color .3s; } .next:hover h2 { color: var(--read); }
-.foot { padding: 28px var(--m) 40px; font-size: var(--cap); color: var(--dim); } .foot p { max-width: 74ch; }
+.foot { display: flex; justify-content: space-between; align-items: baseline; gap: 16px 48px; margin: 0 var(--m); padding: 26px 0 34px; border-top: 1px solid var(--line); font-size: var(--cap); line-height: 1.55; color: var(--dim); }
+.foot .sig { flex: none; font: 500 .7rem/1.55 var(--mono); letter-spacing: .14em; text-transform: uppercase; } .foot p { max-width: 68ch; } .foot a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
 
 /* Small laptops and landscape tablets */
 @media (max-width: 1100px) and (min-width: 761px) { .f-worn .row { grid-template-columns: 1fr 1fr; } .f-cut { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); } .f-rebuild { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } .how div.words { grid-column: 8 / 13; } .how .photo { grid-column: 1 / 8; } .end { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
@@ -106,7 +107,7 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
   .f-worn .row { display: block; } .f-worn [data-plate] { height: 320px; } .f-cut [data-plate] { aspect-ratio: 1; }
   .f-chase [data-plate] { height: 62svh; } .f-chase .row { display: block; padding-top: 30px; }
   .about { display: block; padding-top: 112px; } .portrait { width: 100%; aspect-ratio: 1; margin-bottom: 34px; } .jobs li { grid-template-columns: 1fr; gap: 0; }
-  .end { display: block; padding: 112px var(--m) 100px; } .end h2 { font-size: 17.6vw; } .end .links .btn { padding: 10px 18px; } .end small { display: block; margin-top: 56px; padding: 0; }
+  .end { display: block; padding: 112px var(--m) 72px; } .end h2 { font-size: 17.6vw; } .end .links .btn { padding: 10px 18px; } .foot { flex-direction: column; gap: 10px; }
   .open { display: block; padding: 24px var(--m) 0; } .open h1 { font-size: 3.2rem; margin-bottom: 18px; } .player { min-height: 0; } .replay { height: 56svh; flex: none; min-height: 0; } .cams { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 6px; } .cams button { flex: 0 0 42%; scroll-snap-align: start; scroll-margin-left: var(--m); }
   .how { display: block; padding-top: 88px; } .how div.words { padding: 30px var(--m) 0; } .next { padding-top: 104px; } .next h2 { font-size: 13.4vw; } .foot { padding-bottom: 100px; }
   /* Upright phones only (sideways phones under 761px also match this block). Kept last so these win. */
@@ -144,7 +145,7 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
   .f-cut { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px; padding: var(--gap) var(--m) 0 0; align-items: center; } .f-cut > div { padding: 0; } .f-cut [data-plate] { aspect-ratio: auto; height: 84svh; } .f-cut figcaption { padding: 0 0 0 var(--m); }
   .f-chase { display: block; } .f-chase .row { display: grid; padding-top: 24px; } .f-chase .row > div { display: block; } .f-chase h2, .f-chase figcaption, .f-chase .row p { order: 0; margin-left: 0; margin-right: 0; } .f-chase h2 { margin: 0; } .f-chase figcaption { margin-top: 1.4em; } .f-chase [data-plate] { height: 84svh; max-height: none; min-height: 0; }
   .about { display: grid; padding-top: var(--gap); } .portrait { width: auto; aspect-ratio: 4 / 5; margin-bottom: 0; } .jobs li { grid-template-columns: 8.6em 1fr; gap: 16px; }
-  .end { display: grid; padding: var(--gap) var(--m) 84px; } .end h2 { font-size: 4.6rem; } .end small { margin-top: 0; padding: 0 0 12px; }
+  .end { display: grid; padding: var(--gap) var(--m) 84px; } .end h2 { font-size: 4.6rem; }
   /* Project page: title and lede side by side, then the scene with its controls and the six cameras all inside one screen. */
   .open { display: grid; gap: 0 24px; padding: 14px var(--m) 0; } .open .back { grid-column: 1 / -1; padding: 10px 0; margin-bottom: 6px; } .open h1 { grid-column: 1 / 8; font-size: 3.2rem; margin-bottom: 0; } .open .lede { grid-column: 8 / 13; margin: 0 0 .4em; }
   /* Cameras on the left, the scene on the right, the timeline along the bottom; its right end stops short of the thumb bar. */
