@@ -103,5 +103,6 @@
 }
 
 /* the putty mark beside the name: the page background shows through the gap */
-.mark .logo { flex: none; width: .74em; height: .74em; transform: translateY(.05em); } .mark .logo rect { fill: var(--ground); } .mark .logo path { fill: var(--ink); }
-.back .logo { display: inline-block; margin-right: .42em; vertical-align: baseline; transform: none; }
+/* Taller than the capitals by the same amount above and below, so it holds its own beside the name (Alex, 28 Dec). */
+.mark .logo { flex: none; width: 1.04em; height: 1.04em; transform: translateY(.05em); } .mark .logo rect { fill: var(--ground); } .mark .logo path { fill: var(--ink); }
+.back .logo { display: inline-block; margin-right: .42em; vertical-align: -.15em; transform: none; }
