@@ -97,7 +97,8 @@ function gather() {
 let due = 0, last = '';
 export function lay() { if (can) { clearTimeout(due); due = setTimeout(measure, 60); } }
 function measure() {
-  zone(); const every = [...words, ...strips.flatMap((s) => s.bands)]; every.forEach(detach); const Y = scrollY, all = [];
+  zone(); const loose = strips.filter((s) => !s.host.closest('.stage')); // the opening picture sits in its own frame and never bends
+  const every = [...words, ...loose.flatMap((s) => s.bands)]; every.forEach(detach); const Y = scrollY, all = [];
   for (const o of words) {
     // Titles in a sideways strip move as one: the strip itself is the thing that crosses the edge.
     const box = scroller(o.block), el = box ?? o.block; o.el = el; o.skip = words.some((q) => q !== o && q.el === el && words.indexOf(q) < words.indexOf(o)); if (o.skip) continue;
@@ -105,14 +106,14 @@ function measure() {
     let q = r; if (!box && !el.matches('.btn')) { const g = document.createRange(); g.selectNodeContents(el); const t = g.getBoundingClientRect(); if (t.width) q = t; }
     Object.assign(o, { T: r.top + Y, h: r.height, eh: r.height, L: r.left }); all.push({ o: [o], L: q.left, R: q.right, t: r.top, b: r.bottom, text: true });
   }
-  for (const s of strips) {
+  for (const s of loose) {
     const r = s.host.getBoundingClientRect(); if (!r.height) continue;
-    s.bands.forEach((b) => Object.assign(b, { T: r.top + Y + b.y / s.d, L: r.left, fit: 1 })); all.push({ o: s.bands, L: r.left, R: r.right, t: r.top, b: r.bottom, stage: !!s.host.closest('.stage') });
+    s.bands.forEach((b) => Object.assign(b, { T: r.top + Y + b.y / s.d, L: r.left, fit: 1 })); all.push({ o: s.bands, L: r.left, R: r.right, t: r.top, b: r.bottom });
   }
   for (const a of all) {
     // The point that stays put: nearer to the side of the screen a thing already sits on. Things side by side keep out of each other's way, and words stay on the screen.
-    const w = a.R - a.L, free = W - w; let ax = free < 24 ? (a.L + a.R) / 2 : Math.min(a.R, Math.max(a.L, a.L * W / free)), l = a.text ? W * .012 : a.stage ? a.L : -Infinity, r = a.text ? W * .988 : Infinity, fit = 1;
-    if (!a.stage) for (const o of all) if (o !== a && !o.stage && Math.min(a.b, o.b) - Math.max(a.t, o.t) > 2) { if (o.R <= a.L + 1) l = Math.max(l, a.L - (a.L - o.R) * .42); else if (o.L >= a.R - 1) r = Math.min(r, a.R + (o.L - a.R) * .42); }
+    const w = a.R - a.L, free = W - w; let ax = free < 24 ? (a.L + a.R) / 2 : Math.min(a.R, Math.max(a.L, a.L * W / free)), l = a.text ? W * .012 : -Infinity, r = a.text ? W * .988 : Infinity, fit = 1;
+    for (const o of all) if (o !== a && Math.min(a.b, o.b) - Math.max(a.t, o.t) > 2) { if (o.R <= a.L + 1) l = Math.max(l, a.L - (a.L - o.R) * .42); else if (o.L >= a.R - 1) r = Math.min(r, a.R + (o.L - a.R) * .42); }
     if (isFinite(l) || isFinite(r)) {
       const A = SPREAD, gl = Math.max(0, a.L - l), gr = Math.max(0, r - a.R); if (gl + gr < w * A) fit = Math.max(0, (gl + gr) / (w * A));
       ax = Math.min(a.L + (isFinite(gl) ? gl / (A * Math.max(fit, 1e-3)) : w), Math.max(a.R - (isFinite(gr) ? gr / (A * Math.max(fit, 1e-3)) : w), ax));
