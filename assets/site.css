@@ -20,13 +20,16 @@ p { text-wrap: pretty; } .data { font: 400 .8rem/1.55 var(--mono); color: var(--
 .skip { position: fixed; left: 12px; top: -60px; z-index: 50; background: var(--ink); color: var(--ground); padding: 10px 16px; } .skip:focus { top: 12px; }
 
 /* Buttons are words with light behind them */
-.btn { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 10px 18px; border: 0; background: none; color: var(--ink); font: 500 1rem/1 var(--sans); letter-spacing: -.005em; text-decoration: none; cursor: pointer; --g: var(--teal); --mx: 50%; --my: 50%; --prox: 0; transition: color .22s cubic-bezier(.2,.6,.2,1); }
+.btn { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 10px 18px; border: 0; background: none; color: var(--ink); font: 500 1rem/1 var(--sans); letter-spacing: -.005em; text-decoration: none; cursor: pointer; --g: var(--teal); --mx: 50%; --my: 50%; --prox: 0; --px: 50%; --py: 50%; --press: 0; transition: color .22s cubic-bezier(.2,.6,.2,1), --press .26s cubic-bezier(.2,.6,.2,1); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .btn.commit { --g: var(--orange); }
 .btn .label { position: relative; z-index: 2; }
-.btn::before { content: ""; position: absolute; z-index: 1; left: 50%; top: 50%; translate: -50% -50%; width: calc(60% + 56% * var(--prox)); height: calc(36% + 84% * var(--prox)); border-radius: calc(50% * (1 - var(--prox)));
-  background: radial-gradient(ellipse at calc(50% + (var(--mx) - 50%) * var(--prox)) calc(50% + (var(--my) - 50%) * var(--prox)), rgba(var(--g), calc(var(--glow) + (1 - var(--glow)) * var(--prox))) 0%, rgba(var(--g), calc(.2 + .7 * var(--prox))) 50%, rgba(var(--g), calc(.8 * var(--prox))) 100%); filter: blur(calc(7px - 5px * var(--prox))); }
+/* --prox is the mouse (site.js); --press is a touch (menu.js sets [data-press]): the oval grows to fill the button and its light centres on the finger. */
+.btn::before { content: ""; position: absolute; z-index: 1; left: 50%; top: 50%; translate: -50% -50%; --f: max(var(--prox), var(--press)); width: calc(60% + 56% * var(--f)); height: calc(36% + 84% * var(--f)); border-radius: calc(50% * (1 - var(--f)));
+  background: radial-gradient(ellipse at calc(50% + (var(--mx) - 50%) * var(--prox) + (var(--px) - 50%) * var(--press) * (1 - var(--prox))) calc(50% + (var(--my) - 50%) * var(--prox) + (var(--py) - 50%) * var(--press) * (1 - var(--prox))), rgba(var(--g), calc(var(--glow) + (1 - var(--glow)) * var(--f))) 0%, rgba(var(--g), calc(.2 + .7 * var(--prox) + .35 * var(--press) * (1 - var(--prox)))) 50%, rgba(var(--g), calc(.8 * var(--prox) + .3 * var(--press) * (1 - var(--prox)))) 100%); filter: blur(calc(7px - 5px * var(--f) - 2px * var(--press))); }
+@property --press { syntax: '<number>'; inherits: true; initial-value: 0; }
+.btn[data-press] { --press: 1; color: #1E2224; }
 @media (hover: hover) { .btn:hover { color: #1E2224; } }
-.btn:focus-visible { outline-offset: -2px; } .btn:active::before { filter: none; background: rgb(var(--g)); } .btn:active { color: #1E2224; }
+.btn:focus-visible { outline-offset: -2px; } .btn:not([data-press]):active::before { filter: none; background: rgb(var(--g)); } .btn:active { color: #1E2224; }
 
 /* Pictures */
 [data-plate] { position: relative; overflow: hidden; } [data-plate] canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -48,7 +51,7 @@ figcaption, .cap { font: 400 var(--cap)/1.5 var(--sans); color: var(--dim); } .m
 /* Touch screens have no hover, so the picture cycles; these bars show which project is playing. */
 .ticks { display: none; } .cycle .ticks { display: flex; position: absolute; z-index: 4; left: 0; right: var(--m); top: auto; bottom: 24px; gap: 6px; }
 .ticks i { flex: 1; height: 2px; background: rgba(var(--ink-rgb), .18); position: relative; overflow: hidden; } .ticks i::after { content: ""; position: absolute; inset: 0; background: rgb(var(--ink-rgb)); transform: scaleX(0); transform-origin: left; }
-.ticks i[data-s=past]::after { transform: none; } .ticks i[data-s=now]::after { animation: tick var(--cycle, 7s) linear forwards; } @keyframes tick { to { transform: none; } } .stage figcaption { position: absolute; right: var(--m); left: 0; bottom: clamp(20px, 3svh, 34px); text-align: right; }
+.ticks i[data-s=past]::after { transform: none; } .ticks i[data-s=now]::after { animation: tick var(--cycle, 7s) linear forwards; } @keyframes tick { to { transform: none; } } .held .ticks i[data-s=now]::after { animation-play-state: paused; } @media (prefers-reduced-motion: reduce) { .ticks i[data-s=now]::after { animation: none; transform: none; } } .stage figcaption { position: absolute; right: var(--m); left: 0; bottom: clamp(20px, 3svh, 34px); text-align: right; }
 
 /* Projects: one ground, so pictures sit in the page and not in coloured bands */
 .feature { padding-top: var(--gap); } .feature h2 { font-size: clamp(2.6rem, 4.4vw, 7.5rem); letter-spacing: -.034em; margin-left: -.03em; } .feature p { max-width: 34em; } .feature p + p { margin-top: 1em; } .feature .btn { margin: 14px 0 -14px -18px; }
@@ -113,6 +116,13 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
     .issue .who { padding-top: 30px; } .lede { text-wrap: balance; } .stage { flex: 1 1 auto; min-height: 210px; max-height: calc(122vw + 30px); }
     .stage [data-plate], .stage [data-plate="rebuild"] { inset: 0 0 30px; } .cycle .ticks { bottom: 12px; }
     .contents { padding: 10px var(--m) calc(82px + env(safe-area-inset-bottom)); } .contents a { font-size: 1.34rem; padding: 4px 0; }
+    /* Touch phones: one title at a time. Spare height goes above the picture, so the picture, its bars and its title sit together at the foot of the screen, apart from the name.
+       The four titles stand in a sideways strip under the bars; the one playing is lit, the next peeks in faded at the right edge, and a swipe moves between them. */
+    .cycle .issue .who { padding-bottom: clamp(18px, 4.5svh, 48px); } .cycle .stage { margin-top: auto; }
+    .cycle .contents { --peek: 46px; --gutter: 26px; --fade: linear-gradient(90deg, transparent, #000 var(--m), #000 calc(100% - var(--m) - var(--peek)), rgba(0, 0, 0, .42) calc(100% - var(--m) - var(--peek) + var(--gutter)), transparent);
+      position: relative; display: flex; gap: var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-padding-inline: var(--m); padding: 0 calc(var(--m) + var(--peek)) 0 var(--m); margin-bottom: calc(84px + env(safe-area-inset-bottom)); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
+    .cycle .contents::-webkit-scrollbar { display: none; } .cycle .contents li { flex: 0 0 calc(100vw - 2 * var(--m) - var(--peek)); scroll-snap-align: start; scroll-snap-stop: always; }
+    .cycle .contents a { height: 100%; font-size: 1.66rem; padding: 4px 0 8px; -webkit-tap-highlight-color: transparent; } .cycle .contents b { display: block; line-height: 1.08; } .cycle .contents b::before { content: none; }
     .issue + .f-rebuild { padding-top: 24px; }
     /* The chase caption explains the circle, so on one column it sits under the picture like every other caption. */
     .f-chase { display: flex; flex-direction: column; } .f-chase .row, .f-chase .row > div { display: contents; } .f-chase figcaption { order: 1; margin: 12px var(--m) 0; } .f-chase h2 { order: 2; margin: 30px var(--m) .34em; } .f-chase .row p { order: 3; margin-left: var(--m); margin-right: var(--m); }

@@ -105,12 +105,33 @@ function show(id) {
 rows.forEach((a) => { a.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && show(a.dataset.for)); a.addEventListener('focus', () => show(a.dataset.for)); });
 if (rows.length) show(new URLSearchParams(location.search).get('show') ?? 'rebuild');
 // No hover on touch screens: the picture moves through the four projects by itself, and the bars over it show which.
-const ticks = $$('.ticks i');
+const ticks = $$('.ticks i'), list = document.querySelector('.contents');
 if (rows.length && matchMedia('(hover: none)').matches) {
-  root.classList.add('cycle'); const ids = rows.map((a) => a.dataset.for), wait = 7000; let k = 0;
-  const go = (n) => { k = (n + ids.length) % ids.length; show(ids[k]); ticks.forEach((b, i) => { b.dataset.s = i < k ? 'past' : i === k ? 'now' : 'next'; }); };
-  root.style.setProperty('--cycle', wait / 1000 + 's'); go(ids.indexOf(rows.find((a) => a.hasAttribute('data-on'))?.dataset.for ?? ids[0]));
-  if (!still) setInterval(() => { if (!document.hidden) go(k + 1); }, wait);
+  root.classList.add('cycle'); const ids = rows.map((a) => a.dataset.for), wait = 7000; let k = 0, timer = 0, held = false, quiet = 0;
+  // On upright phones the titles stand in a sideways strip, one at a time; elsewhere the list is laid out whole and this is a no-op.
+  const strip = () => list.scrollWidth > list.clientWidth + 2, at = (i) => rows[i].parentElement.offsetLeft - rows[0].parentElement.offsetLeft;
+  const roll = (smooth) => { if (strip()) list.scrollTo({ left: at(k), behavior: smooth && !still ? 'smooth' : 'auto' }); };
+  const go = (n, smooth = true) => {
+    k = (n + ids.length) % ids.length; show(ids[k]); held = false; root.classList.remove('held');
+    // The lit bar restarts from empty each time, so it always matches the timer.
+    ticks.forEach((b, i) => { b.dataset.s = i < k ? 'past' : 'next'; }); void ticks[k]?.offsetWidth; if (ticks[k]) ticks[k].dataset.s = 'now';
+    roll(smooth); clearTimeout(timer); timer = still ? 0 : setTimeout(next, wait);
+  };
+  const next = () => { if (document.hidden || held) { timer = setTimeout(next, 500); return; } go(k + 1); };
+  root.style.setProperty('--cycle', wait / 1000 + 's'); go(ids.indexOf(rows.find((a) => a.hasAttribute('data-on'))?.dataset.for ?? ids[0]), false);
+  // A swipe on the title moves between projects. The cycle pauses once the strip moves under a finger, and starts again from whichever title it settles on.
+  const settle = () => { clearTimeout(quiet); if (held || !strip()) return; let best = 0; rows.forEach((a, i) => { if (Math.abs(at(i) - list.scrollLeft) < Math.abs(at(best) - list.scrollLeft)) best = i; }); if (best !== k || !timer) go(best); };
+  const later = () => { clearTimeout(quiet); quiet = setTimeout(settle, 140); };
+  let down = false;
+  list.addEventListener('touchstart', () => { down = true; }, { passive: true });
+  for (const n of ['touchend', 'touchcancel']) list.addEventListener(n, () => { down = false; if (held) { held = false; later(); } }, { passive: true });
+  list.addEventListener('scroll', () => { if (down && !held) { held = true; clearTimeout(timer); timer = 0; root.classList.add('held'); } if (!down) later(); }, { passive: true });
+  list.addEventListener('scrollend', () => { if (!down) settle(); });
+  // In the strip, tapping a faded title brings it forward; tapping the lit one opens its section. Keyboard focus brings a title forward too.
+  rows.forEach((a, i) => {
+    a.addEventListener('click', (e) => { if (strip() && i !== k) { e.preventDefault(); go(i); } });
+    a.addEventListener('focus', () => { if (a.matches(':focus-visible') && i !== k) go(i); });
+  });
 }
 
 /* ── Project page: replay, turn, jump to a camera ── */

@@ -53,7 +53,15 @@ void main(){
   v = mix(v, camC[ci], fly * .8);                                           // in flight: its camera's colour
   if (!still) { v = mix(v, mix(c, camC[ci], .3), loose * .6); v = mix(v, sc, seg * (1. - reg)); v = mix(v, vec3(1.), scan * .7); }
   a = 1. - .5 * loose; soft = max(fly, loose);
-  float base = size * f * res.y / z * mix(.4, still ? 1.3 : 1., m);
+  // Settled: each sample is a flat Gaussian lying on the surface. It shows as an ellipse squashed along
+  // the surface normal, large enough that neighbours overlap into one smooth skin.
+  float lie = (1. - soft) * (1. - shp);
+  if (lie > .01) {
+    vec3 N = normalize(mat3(B) * n), E = normalize(T - w); float ne = abs(dot(N, E));
+    vec2 nd = (P(w + N * .02) - P(w)) * vec2(1., -1.);
+    if (dot(nd, nd) > 1e-6) { vec2 tn = normalize(vec2(-nd.y, nd.x)); dir = normalize(mix(dir, tn, lie)); asp = mix(asp, 1. / max(ne, .32), lie); }
+  }
+  float base = size * f * res.y / z * mix(.62, still ? 1.3 : 1., m) * mix(1., still ? mix(1.15, 2.3, m) : 2.1, lie);
   float g = base * mix(1., 1.7 + 1.4 * loose, soft), cell = .03 * f * res.y / z * 1.04;
   gl_PointSize = clamp(mix(g, cell, shp), 1., 72.);
 }`;
@@ -61,10 +69,13 @@ const FS = `#version 300 es
 precision mediump float; in vec3 v; in float a; in float soft; in float shp; in vec2 dir; in float asp; out vec4 o;
 void main(){
   vec2 q = gl_PointCoord - .5; q.y = -q.y;
-  if (shp > .5) { vec2 aq = abs(q); float e = max(aq.x, aq.y); o = vec4(v * (e > .41 ? .45 : 1.), 1.); return; }  // a voxel with a dark edge: the grid shows
+  if (shp > .5) { vec2 aq = abs(q); float e = max(aq.x, aq.y); o = vec4(v * (e > .41 ? .45 : 1.), 1.); gl_FragDepth = gl_FragCoord.z; return; }  // a voxel with a dark edge: the grid shows
   vec2 u = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x)));
   float d = (u.x * u.x + u.y * u.y * asp * asp) * 4.; if (d > 1.) discard;
-  float g = a * mix(1., exp(-d * 3.2), soft); if (g < .02) discard; o = vec4(v * g, g);
+  // A Gaussian falloff. Its fainter rim is pushed slightly back in depth, so a neighbour's bright core always
+  // wins over it: overlapping splats merge into one smooth surface, soft only at the outline.
+  float g = a * exp(-d * mix(2.2, 3.2, soft)); if (g < .03) discard; o = vec4(v * g, g);
+  gl_FragDepth = gl_FragCoord.z + (1. - g) * .0006;
 }`;
 
 const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];

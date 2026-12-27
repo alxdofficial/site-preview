@@ -83,17 +83,19 @@ function wrap(c, text, font, maxW) {
 function typed(c, lines, n, x, y, lh) { let left = n; for (let i = 0; i < lines.length && left > 0; i++) { c.fillText(lines[i].slice(0, left), x, y + i * lh); left -= lines[i].length + 1; } }
 
 /* ── Layout per shape ── */
+// Panels on one grid: outer edges on a shared inset, one gutter size everywhere, shared edges lined up.
+// No caption over the wall and no tab row: the pictures carry it.
 function layout(w, h) {
-  const wide = w >= 600 && w / h >= 1.3, pad = Math.round(Math.min(28, Math.max(12, Math.min(w, h) * .045)));
-  const fs = Math.min(13, Math.max(11, (wide ? w : w * 1.9) * .0115)), labH = fs + 10;
+  const wide = w >= 600 && w / h >= 1.3, pad = Math.round(Math.min(28, Math.max(12, Math.min(w, h) * .045))), g = pad;
+  const fs = Math.min(13, Math.max(11, (wide ? w : w * 1.9) * .0115));
   if (wide) {
-    const logW = Math.min(430, Math.max(250, w * .38)), x0 = pad + logW + pad * 1.6, rw = w - pad - x0;
-    const tlH = Math.max(104, Math.min(170, h * .33)), tabsH = h >= 440 ? fs + 16 : 0;
-    return { wide, pad, fs, log: [pad, pad, logW, h - pad * 2], lab: [x0, pad, rw, labH], wall: [x0, pad + labH, rw, h - pad * 2 - labH - tlH - tabsH - pad * .7], tabs: tabsH ? [x0, h - pad - tlH - tabsH, rw, tabsH] : null, tl: [x0, h - pad - tlH, rw, tlH] };
+    const logW = Math.round(Math.min(430, Math.max(250, w * .38))), x0 = pad + logW + g, rw = w - pad - x0;
+    const tlH = Math.round(Math.max(104, Math.min(170, h * .33)));
+    return { wide, pad, fs, log: [pad, pad, logW, h - pad * 2], wall: [x0, pad, rw, h - pad * 2 - tlH - g], tabs: null, tl: [x0, h - pad - tlH, rw, tlH] };
   }
-  const wallH = Math.max(50, Math.min(96, h * .12)), tlH = Math.max(92, Math.min(140, h * .28)), tabsH = h >= 480 ? fs + 14 : 0;
-  const logY = pad + labH + wallH + pad * .8, logH = h - logY - tlH - tabsH - pad * 1.5;
-  return { wide, pad, fs, lab: [pad, pad, w - pad * 2, labH], wall: [pad, pad + labH, w - pad * 2, wallH], log: [pad, logY, w - pad * 2, logH], tabs: tabsH ? [pad, h - pad - tlH - tabsH, w - pad * 2, tabsH] : null, tl: [pad, h - pad - tlH, w - pad * 2, tlH] };
+  const wallH = Math.round(Math.max(50, Math.min(96, h * .12))), tlH = Math.round(Math.max(92, Math.min(140, h * .28)));
+  const logY = pad + wallH + g, logH = h - logY - tlH - g - pad;
+  return { wide, pad, fs, wall: [pad, pad, w - pad * 2, wallH], log: [pad, logY, w - pad * 2, logH], tabs: null, tl: [pad, h - pad - tlH, w - pad * 2, tlH] };
 }
 
 // The footage wall: 4:3 tiles, each with a thin feature strip beneath once indexed.
@@ -110,7 +112,10 @@ function wallTiles(L) {
   const n = cols * rows, need = ['cannon', 'selenites', 'king', 'caves', 'send-off', 'moon-face', 'assembly', 'workshop', 'landing', 'fall'].map((q) => ID[q]);
   const pick = [...need, ...NAMES.map((_, i) => i).filter((i) => !need.includes(i)).sort((a, b) => rnd(a, 21) - rnd(b, 21))];
   const chosen = Array.from({ length: n }, (_, i) => pick[i % pick.length]), slots = chosen.map((_, i) => i).sort((a, b) => rnd(a, 33) - rnd(b, 33));
-  const ox = x + (ww - (cols * (tw + g) - g)) / 2, oy = y + Math.max(0, (wh - (rows * pitch - g)) / 2), tiles = [];
+  // Fill the panel edge to edge so the wall lines up with the log and the timeline. Frames are
+  // cover-cropped, so a tile a little off 4:3 still looks right.
+  tw = (ww - g * (cols - 1)) / cols; { const fill = (wh + g) / rows - bar - 3 - g; th = Math.max(tw * .6, Math.min(tw * .9, fill)); pitch = (rows > 1 ? (wh - rows * (th + bar + 3) ) / (rows - 1) : 0) + th + bar + 3; if (rows === 1) pitch = th + bar + 3 + g; }
+  const ox = x, oy = y, tiles = [];
   for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) { const i = r * cols + k; tiles.push({ x: ox + k * (tw + g), y: oy + r * pitch, w: tw, h: th, bar, id: chosen[slots[i]], ord: (k + r * .6) / (cols + rows * .6) }); }
   const by = {}; for (const t of tiles) by[t.id] ??= t;
   return { tiles, by, rows, cols };
@@ -127,8 +132,6 @@ export function cut(c, w, h, t, read, C) {
   const matching = lastQ && qK < 0 ? lastQ : null, lit = lastQ && qK >= 0 && qK < 3.2 ? lastQ : null, litA = lit ? Math.min(1, qK / .3, (3.2 - qK) / .6) : 0;
   const Q = lastQ ? F[0].map((_, j) => lastQ.q.reduce((sum, n) => sum + F[ID[n]][j], 0) / lastQ.q.length) : null;
 
-  /* Label over the wall */
-  { const [x, y] = L.lab, n = s < IDX[0] ? 0 : Math.min(19, Math.floor(19 * cl((s - IDX[0]) / (IDX[1] - IDX[0])))); c.font = `400 ${fs}px ${MONO}`; c.fillStyle = rgba(DIM, .8); c.fillText(n === 0 ? 'footage, not yet indexed' : n < 19 ? `indexing  ${n} / 19 scenes` : 'footage index  19 scenes, 12 patches each', x, y + fs); }
 
   /* Footage wall, with indexing and matching */
   const sweepX = matching ? L.wall[0] + cl((s - matching.at) / R) * L.wall[2] : -1;
@@ -173,11 +176,11 @@ export function cut(c, w, h, t, read, C) {
   }
 
   /* Timeline */
-  const [tx, ty, tw, th] = L.tl, lab = fs * 4.4, x0 = tx + lab, span = tw - lab, u = span / TOTAL, rulerH = fs + 8;
+  const [tx, ty, tw, th] = L.tl, lab = 0, x0 = tx + lab, span = tw - lab, u = span / TOTAL, rulerH = fs + 8;
   const voH = fs + 8, muH = fs + 8, vh = Math.max(28, th - rulerH - voH - muH - 10), vy = ty + rulerH, oy = vy + vh + 5, my = oy + voH + 3;
   const X = (sec) => x0 + sec * u;
-  c.font = `400 ${fs}px ${MONO}`; c.textBaseline = 'middle'; c.fillStyle = rgba(DIM, .75);
-  c.fillText('video', tx, vy + vh / 2); c.fillStyle = rgba(VOICE, .9); c.fillText('voice', tx, oy + voH / 2); c.fillStyle = rgba(MUSIC, .9); c.fillText('music', tx, my + muH / 2); c.textBaseline = 'alphabetic';
+  // No lane names: the lanes span the panel so they line up with the wall above.
+  c.font = `400 ${fs}px ${MONO}`;
   for (let q = 0; q <= TOTAL; q += 15) { const px = X(q); c.fillStyle = rgba(LINE, 1); c.fillRect(px, ty + fs + 2, 1, rulerH - fs - 2); const lbl = `0:${String(q % 60).padStart(2, '0')}`.replace('0:00', q ? '1:00' : '0:00'); c.fillStyle = rgba(DIM, .7); c.fillText(lbl, Math.min(px + 3, tx + tw - c.measureText(lbl).width), ty + fs); }
   c.fillStyle = rgba(LINE, 1); c.fillRect(x0, vy - 1, span, 1); c.fillRect(x0, oy + voH / 2, span, 1); c.fillRect(x0, my + muH / 2, span, 1);
 

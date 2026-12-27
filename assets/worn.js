@@ -46,6 +46,7 @@ const DEPS = [
 ];
 const DL = 20, SEG = [0, 4.6, 8.4, 12.2, 16, DL], ORDER = [0, 1, 2, 3, 0], XF = .8, NOW = 1;
 const W0 = .7, STEP = .34, PASSES = [3.0, 6.6, 10.4, 14.2, 17.6], PT = [.6, .85, 1, 1, 1], SW = 1.15;
+const LEAD = .8; // a window carries the activity the body is turning into, so the answer changes with the scene
 const OFF = 9.2; // reduced motion passes t = 6: that still lands in the first deployment during a refinement pass
 const where = (T) => { const g = Math.floor(T / DL); return [((g % 3) + 3) % 3, T - g * DL]; };
 const segAt = (td) => { let s = 4; while (s > 0 && SEG[s] > td) s--; return s; };
@@ -182,7 +183,7 @@ function bankOf(D) {
   const dep = DEPS[D], M = [], W = [];
   for (let i = 0; ; i++) {
     const at = W0 + i * DT; if (at > DL - 1.4) break;
-    const major = i % 10 === 0, a = ORDER[segAt(at + .7)], u = hash(i, D * 9 + 7), [cx, cy] = dep.cen[a];
+    const major = i % 10 === 0, a = ORDER[segAt(at + LEAD)], u = hash(i, D * 9 + 7), [cx, cy] = dep.cen[a];
     const r = Math.sqrt(-2 * Math.log(hash(i, D * 9 + 1) + 1e-6)), th = TAU * hash(i, D * 9 + 2);
     let ox = cx, oy = cy, sp = major ? .05 : u < .5 ? .036 : .1, amb = !major && u > .9, other = (a + 1 + Math.floor(hash(i, D * 9 + 8) * 3)) % 4;
     if (amb) { const k = .32 + .3 * hash(i, D * 9 + 9); ox = lerp(cx, dep.cen[other][0], k); oy = lerp(cy, dep.cen[other][1], k); sp = .04; }
@@ -319,23 +320,20 @@ const SPAN = 6;
 function strips(c, T, box, C, sz, fade, tok) {
   const [x0, y0, bw, bh] = box, [D, td] = where(T), dep = DEPS[D], devs = dep.devs, kNow = Math.floor(T * R), T0 = T - td + .15;
   const encW = Math.max(26, Math.min(56, bw * .1)), gx1 = x0 + bw - encW, gw = gx1 - x0, pw = gw / (SPAN / (PD / R));
-  const headH = sz * 1.7, gapD = Math.max(8, bh * .05), devH = (bh - gapD * (devs.length - 1)) / devs.length;
-  const X = (time) => gx1 - (T - time) / SPAN * gw, tag2 = Math.max(11, sz - 1);
+  const tag2 = Math.max(11, sz - 1), headH = Math.round(tag2 * 1.75), gapD = Math.max(10, sz * 1.1), devH = (bh - gapD * (devs.length - 1)) / devs.length;
+  const X = (time) => gx1 - (T - time) / SPAN * gw;
   let fTop = Infinity, fBot = -Infinity;
   for (let d = 0; d < devs.length; d++) {
-    const dv = devs[d], rows = CMP ? 3 : dv.ch, top0 = y0 + d * (devH + gapD), nat = headH + rows * sz * (devs.length > 1 ? 2.2 : 3.4) + (rows - 1) * 1.5 + (rows > 3 ? 6 : 0) + 8, top = top0 + Math.max(0, (devH - nat) / 2), gTop = top + headH, rib = Math.max(3, Math.min(5, devH * .03)), gH = devH - headH - rib - 3, gG = rows > 3 ? Math.max(3, gH * .05) : 0, rh = Math.min(sz * (devs.length > 1 ? 2.2 : 3.4), (gH - gG - (rows - 1) * 1.5) / rows), gHu = rows * rh + (rows - 1) * 1.5 + gG;
-    c.font = `500 ${tag2}px ${MONO}`; const hz = `${dv.hz} HZ`; c.letterSpacing = '.12em'; const hw = c.measureText(hz).width, nw = c.measureText(dv.name.toUpperCase()).width; c.letterSpacing = '0px';
-    // The full device name when it fits beside the sample rate, else the short one; the rate drops out before any word is cut.
-    c.letterSpacing = '.12em'; const sw = c.measureText(dv.nm.toUpperCase()).width; c.letterSpacing = '0px';
-    tag(c, !CMP && nw + hw + 14 < gw ? dv.name : dv.nm, x0, top + tag2, tag2, .58 * fade);
-    if (sw + hw + 12 < gw) tag(c, hz, gx1 - hw, top + tag2, tag2, .4 * fade);
+    const dv = devs[d], rows = CMP ? 3 : dv.ch, top = y0 + d * (devH + gapD), gTop = top + headH, rib = Math.max(3, Math.min(5, devH * .03)), gH = devH - headH - rib - 3, gG = rows > 3 ? Math.max(3, gH * .05) : 0, rh = (gH - gG - (rows - 1) * 1.5) / rows, gHu = gH;
+    // Only the device's name; how dense its trace is shows its rate.
+    tag(c, dv.nm, x0, top + Math.round(tag2 * .74), tag2, .58 * fade);
     const rowY = (r) => gTop + r * (rh + 1.5) + (r >= 3 ? gG : 0);
     // Blocks.
     const p1 = Math.floor(kNow / PD), p0 = Math.floor((T - SPAN) * R / PD);
     for (let p = p0; p <= p1; p++) {
-      const ts = p * PD / R; if (ts + PD / R < T0) continue;
+      const ts = p * PD / R, old = ts + .25 < T0;
       const xa = Math.max(x0, X(ts)), xb = Math.min(gx1, X(ts + PD / R)) - 1.5; if (xb <= xa) continue;
-      const base = patch(p, kNow, LIVE), age = cl((T - ts) / SPAN), al = fade * (1 - .45 * age * age) * ss(T0, T0 + .3, ts + .25);
+      const base = patch(p, kNow, LIVE), age = cl((T - ts) / SPAN), al = fade * (1 - .45 * age * age) * (old ? 1 - .72 * ss(0, 1.4, td) : ss(T0, T0 + .3, ts + .25));
       for (let r = 0; r < rows; r++) {
         const ch = d * 6 + r, m = base >= 0 ? PM[base + ch] : LIVE[ch], sd = base >= 0 ? PS[base + ch] : LIVE[12 + ch], ax = r % 3;
         const v = cl(.08 + .62 * Math.abs(m) + 2 * sd, 0, .82);
@@ -346,7 +344,7 @@ function strips(c, T, box, C, sz, fade, tok) {
     const { W: WW } = bankOf(D), off = T - td;
     for (let p = p0; p <= p1; p++) {
       const ts = p * PD / R; if (ts + PD / R < T0) continue;
-      const j = Math.round((ts - off - .7 - W0) / STEP), w = WW[j]; if (!w || w.at > td) continue;
+      const j = Math.round((ts - off - LEAD - W0) / STEP), w = WW[j]; if (!w || w.at > td) continue;
       const xa = Math.max(x0, X(ts)), xb = Math.min(gx1, X(ts + PD / R)) - 1.5; if (xb <= xa) continue;
       const set = td >= w.fix, h = HUE[set ? w.a : w.guess];
       c.fillStyle = col(set ? h.b : h.dim, (set ? .9 : .6) * fade); c.fillRect(xa, gTop + gHu + 3, xb - xa, rib);
@@ -354,7 +352,7 @@ function strips(c, T, box, C, sz, fade, tok) {
     // A faint raw trace at the device's own sample rate.
     const step = Math.max(1 / dv.hz, SPAN / (gw / 1.6));
     for (let r = 0; r < rows; r++) {
-      const ch = d * 6 + r, my = rowY(r) + rh / 2, amp = rh * .46; c.beginPath(); let first = true;
+      const ch = d * 6 + r, my = rowY(r) + rh / 2, amp = Math.min(rh * .46, sz * 1.8); c.beginPath(); let first = true;
       for (let tq = Math.max(T - SPAN, T0); tq <= T; tq += step) { const kq = tq * R, kf = Math.floor(kq), v = lerp(SIG[sample(kf) + ch], SIG[sample(Math.min(kNow, kf + 1)) + ch], kq - kf), x = X(tq), y = my - v * amp; first ? c.moveTo(x, y) : c.lineTo(x, y); first = false; }
       c.strokeStyle = col(C.ink, .3 * fade); c.lineWidth = 1; c.stroke();
     }
@@ -373,11 +371,10 @@ function strips(c, T, box, C, sz, fade, tok) {
 
 /* ── The memory bank: every window as a mark in feature space, coloured by the name it is given now ── */
 const CNT = new Float32Array(4), SX = new Float32Array(4), SY = new Float32Array(4), SR = new Float32Array(4), TOPY = new Float32Array(4), BOTY = new Float32Array(4), LB = new Float32Array(12), SYY = new Float32Array(4);
-function bank(c, T, box, C, sz, fade, tok) {
+function bank(c, T, box, C, sz, fade, tok, ghost = false) {
   const [x0, y0, bw, bh] = box, [D, td] = where(T), dep = DEPS[D], { W, M } = bankOf(D), last = latest(W, td), lastM = latest(M, td), tag2 = Math.max(11, sz - 1);
-  tag(c, 'Memory bank', x0, y0 + tag2, tag2, .5 * fade);
-  const tagOn = !CMP && bw >= 260, corner = bw < 320, lab = corner ? sz * 1.5 : 0;
-  const top = y0 + tag2 * 2 + lab, H = bh - tag2 * 2 - (tagOn ? sz * 1.7 : 0) - lab * 2, pad = Math.min(bw, H) * .04, X = (v) => x0 + pad + v * (bw - pad * 2), Y = (v) => top + pad + v * (H - pad * 2);
+  const corner = bw < 320, lab = corner ? Math.round(sz * 1.6) : 0;
+  const top = y0 + lab, H = bh - lab * 2, pad = Math.min(bw, H) * .04, X = (v) => x0 + pad + v * (bw - pad * 2), Y = (v) => top + pad + v * (H - pad * 2);
   const r = Math.max(2.6, Math.min(6.5, Math.min(bw, H) * .017));
   const labOf = (w) => (td >= w.fix ? w.a : w.guess);
   // Soft blotches where each name's windows gather.
@@ -389,11 +386,10 @@ function bank(c, T, box, C, sz, fade, tok) {
     c.globalAlpha = .26 * fade * ss(1, 12, CNT[a]); c.drawImage(blob(HUE[a].b), bx - rad, by - rad, rad * 2, rad * 2); c.globalAlpha = 1;
   }
   // A refinement pass sweeps the bank.
-  for (const P of PASSES) if (td > P - .05 && td < P + SW + .45) {
+  for (const P of PASSES) if (!ghost && td > P - .05 && td < P + SW + .45) {
     const u = cl((td - P) / SW), x = X(u), a = (1 - ss(P + SW, P + SW + .45, td)) * fade, gw2 = Math.min(bw * .14, x - x0);
     if (gw2 > 1) { const g = c.createLinearGradient(x - gw2, 0, x, 0); g.addColorStop(0, col(C.read, 0)); g.addColorStop(1, col(C.read, .09 * a)); c.fillStyle = g; c.fillRect(x - gw2, top, gw2, H); }
     c.fillStyle = col(C.read, .7 * a); c.fillRect(x, top, 1, H);
-    if (tagOn) { c.font = `400 ${sz}px ${SANS}`; c.fillStyle = col(C.read, .9 * a); c.textBaseline = 'alphabetic'; c.fillText('Memory Bank Refinement', x0, y0 + bh - 2); }
   }
   // Faint links between each window and its nearest earlier neighbour, in the colour it carries.
   c.lineWidth = 1;
@@ -403,7 +399,7 @@ function bank(c, T, box, C, sz, fade, tok) {
     if (any) { c.strokeStyle = col(HUE[a].b, .16 * fade); c.stroke(); }
   }
   // Look-back lines: the newest large windows reach to the five most similar windows already in the bank.
-  for (let i = Math.max(0, last - 2); i <= last; i++) {
+  for (let i = ghost ? last + 1 : Math.max(0, last - 2); i <= last; i++) {
     const w = W[i], age = td - w.at - .35; if (age < 0 || age > .75) continue;
     const a = (age < .1 ? age / .1 : 1 - (age - .1) / .65) * fade, h = HUE[labOf(w)];
     c.strokeStyle = col(C.read, .8 * a); c.lineWidth = 1.2; c.beginPath();
@@ -424,6 +420,7 @@ function bank(c, T, box, C, sz, fade, tok) {
     cube(c, x, y, r, h, (set ? .55 + .45 * k : .45) * fade * ss(.42, .6, age));
     if (set && k < 1 && w.fix > w.at + .4 && w.guess !== w.a) { c.strokeStyle = col(h.lit, (1 - k) * .95 * fade); c.lineWidth = 1.3; c.beginPath(); c.arc(x, y, r + 2 + 13 * k, 0, TAU); c.stroke(); }
   }
+  if (ghost) return;
   // The token in flight from the encoder to its place.
   for (let i = Math.max(0, last - 2); i <= last; i++) {
     const w = W[i], u = (td - w.at) / .42; if (u < 0 || u > 1) continue;
@@ -443,7 +440,7 @@ function bank(c, T, box, C, sz, fade, tok) {
     for (const a of [now, 0, 1, 2, 3]) {
       if (used[a] || CNT[a] <= 4) continue; used[a] = 1;
       const name = dep.acts[a], tw = c.measureText(name).width, right = dep.cen[a][0] >= .5, low = dep.cen[a][1] >= .5, row = low ? 1 : 0;
-      const lx = right ? x0 + bw - tw : x0, ly = low ? top + H + lab - 3 : top - lab * .35;
+      const lx = right ? x0 + bw - tw : x0, ly = low ? y0 + bh - Math.round(sz * .24) : y0 + Math.round(Math.max(11, sz) * .74);
       let clash = false; for (let q = 0; q < nl; q++) if (LB[q * 3 + 1] === row && lx < LB[q * 3] + LB[q * 3 + 2] + 8 && LB[q * 3] < lx + tw + 8) clash = true;
       if (clash || tw > bw) continue;
       LB[nl * 3] = lx; LB[nl * 3 + 1] = row; LB[nl * 3 + 2] = tw; nl++;
@@ -474,35 +471,34 @@ function reading(T) {
   return { i, m, top, td, D };
 }
 function bars(c, T, box, C, sz, fade, rd) {
+  // Four candidate names and their bars. The first name's top sits on the box's top and the last bar's foot on its bottom.
   const [x0, y0, bw, bh] = box, dep = DEPS[rd.D], td = rd.td;
   c.font = `400 ${sz}px ${SANS}`; c.textBaseline = 'alphabetic';
-  const late = ss(.35, .65, rd.m), fits = (a, b) => (c.measureText(a).width <= bw ? a : b), l1 = fits('First guess, from the names alone', 'First guess'), l2 = fits('After looking back at memory', 'After looking back');
-  if (rd.i >= 0) { c.fillStyle = col(DIM, .9 * (1 - late) * fade); c.fillText(l1, x0, y0 + sz); c.fillStyle = col(DIM, .9 * late * fade); c.fillText(l2, x0, y0 + sz); }
-  const rowsTop = y0 + sz * 2.2, rh = Math.min(sz * 2.3, (bh - sz * 2.2) / 4), nameW = Math.min(bw * .75, Math.max(...dep.acts.map((n) => c.measureText(n).width)) + 20), bx = x0 + nameW, bwid = bw - nameW;
+  const names = Math.max(...dep.acts.map((n) => c.measureText(n).width)), cap = Math.round(sz * .74);
+  const above = bh / 4 >= sz * 2.9 || names + 60 > bw, th = above ? Math.round(cl(bh / 4 * .3, 6, 24)) : Math.round(cl(bh / 4 * .4, 6, 12));
+  const unit = above ? cap + 7 + th : Math.max(th, sz), gap = Math.max(0, (bh - 4 * unit) / 3);
+  const nameW = above ? 0 : names + 20, bx = x0 + nameW, bwid = bw - nameW;
   for (let j = 0; j < 4; j++) {
-    const y = rowsTop + j * rh, name = dep.acts[j], n = Math.floor(cl((td - .3 - j * .3) / .022, 0, name.length)), h = HUE[j];
-    c.fillStyle = col(h.b, .9 * fade); c.fillRect(x0, y + rh * .5 - 4, 3, 8);
-    c.font = `400 ${sz}px ${SANS}`; c.fillStyle = col(C.ink, .82 * fade); c.fillText(name.slice(0, n), x0 + 10, y + rh * .5 + sz * .36);
-    c.fillStyle = col(C.ink, .07 * fade); c.fillRect(bx, y + rh * .5 - 1, bwid, 2);
+    const u0 = y0 + j * (unit + gap), name = dep.acts[j], n = Math.floor(cl((td - .2 - j * .25) / .02, 0, name.length)), h = HUE[j];
+    const by = above ? u0 + cap + 7 : u0 + (unit - th) / 2, ny = above ? u0 + cap : u0 + unit / 2 + sz * .36;
+    c.fillStyle = col(h.b, .9 * fade); c.fillRect(x0, ny - cap, 3, cap);
+    c.font = `400 ${sz}px ${SANS}`; c.fillStyle = col(C.ink, .82 * fade); c.fillText(name.slice(0, n), x0 + 10, ny);
+    c.fillStyle = col(C.ink, .07 * fade); c.fillRect(bx, by + th / 2 - 1, bwid, 2);
     if (rd.i < 0) continue;
     const v = PB[j], len = bwid * cl(v / .8), win = j === rd.top, sure = win && rd.m > .5;
     c.fillStyle = sure ? col(C.answer, (.55 + .4 * rd.m) * fade) : col(h.b, (win ? .7 : .45) * fade);
-    c.fillRect(bx, y + rh * .5 - Math.max(3, rh * .17), len, Math.max(6, rh * .34));
+    c.fillRect(bx, by, len, th);
   }
 }
 function head(c, t, T, box, C, sz, ws, fade, rd) {
-  const [x0, y0, bw] = box, dep = DEPS[rd.D], tag2 = Math.max(11, sz - 1), td = rd.td;
-  // The context line in full, or a shorter wording, or its first half; never cut inside a word.
-  c.font = `500 ${tag2}px ${MONO}`; c.letterSpacing = '.12em';
-  let full = ''; for (const s of [dep.ctx, dep.short, dep.short.split(' · ')[0]]) if (c.measureText(s.toUpperCase()).width <= bw) { full = s; break; }
-  c.letterSpacing = '0px';
-  if (full) tag(c, full.slice(0, Math.floor(cl(td / .014, 0, full.length))), x0, y0 + tag2, tag2, .78 * fade, C.read);
+  // Only the big word: the name on the top bar, dim and wavering until the reading settles, then orange.
+  const [x0, y0, bw] = box, dep = DEPS[rd.D];
   if (rd.i < 0) return;
   const name = dep.acts[rd.top], sure = rd.m > .5;
   let fs = ws; c.font = `400 ${fs}px ${SERIF}`; const tw = c.measureText(name).width; if (tw > bw) { fs *= bw / tw; c.font = `400 ${fs}px ${SERIF}`; }
   const wob = sure ? 0 : .12 * Math.sin(t * 9.3) + .08 * Math.sin(t * 15.1);
   c.textBaseline = 'alphabetic'; c.fillStyle = sure ? col(C.answer, (.7 + .3 * rd.m) * fade) : col(DIM, (.5 + wob) * fade);
-  c.fillText(name, x0 - fs * .03, y0 + tag2 * 1.5 + fs * .95 + (sure ? 0 : wob * 3));
+  c.fillText(name, x0 - fs * .03, y0 + fs * .76 + (sure ? 0 : wob * 3));
 }
 
 /* ── Layout per plate shape ── */
@@ -512,33 +508,44 @@ export function worn(c, w, h, t, read, C) {
   const T = t + OFF, [D, td] = where(T), fade = ss(0, .22, td) * (1 - ss(DL - .3, DL - .02, td));
   const a = w / h, sz = Math.round(cl(Math.min(w, h) * .026, 11, 13)), m = cl(Math.min(w, h) * .055, 14, 44), iw = w - m * 2, ih = h - m * 2;
   CMP = h < 430 && w < 760;
-  const ws = CMP ? cl(Math.min(w * .07, h * .1), 22, 32) : cl(Math.min(w * .036, h * .075), 24, 54), headH = Math.max(11, sz - 1) * 1.5 + ws * 1.2;
+  const ws = CMP ? cl(Math.min(w * .07, h * .1), 22, 32) : cl(Math.min(w * .036, h * .075), 24, 54), headH = Math.round(ws * 1.02);
+  // One inset on all four sides, one gutter between every pair of panels, across and down. Panels in a row share
+  // their top and bottom; panels in a column share their left and right. The big word's capitals and the stream
+  // names sit on the top edge of their panels, and every column ends on the same bottom edge.
   let L;
   if (CMP && a >= 1.5) {
-    // Small and wide (a short hero, a phone on its side): body | streams | bank. The big word carries the answer.
-    const g = cl(iw * .03, 10, 18), c1 = iw * .34, c2 = iw * .3, c3 = iw - c1 - c2 - 2 * g;
-    L = { head: [m, m, c1, headH], scene: [m, m + headH, c1, ih - headH], strips: [m + c1 + g, m, c2, ih], bank: [m + c1 + c2 + 2 * g, m, c3, ih] };
+    // Small and wide: word over body | streams | bank.
+    const g = cl(iw * .03, 10, 18), c1 = (iw - 2 * g) * .36, c2 = (iw - 2 * g) * .32, c3 = iw - 2 * g - c1 - c2, x2 = m + c1 + g, x3 = x2 + c2 + g;
+    L = { head: [m, m, c1, headH], scene: [m, m + headH + g, c1, ih - headH - g], strips: [x2, m, c2, ih], bank: [x3, m, c3, ih] };
   } else if (CMP) {
-    // Small and upright: words, then body beside bank, then streams.
-    const g = cl(ih * .03, 8, 14), half = iw * .5, rowH = (ih - headH - g) * .54;
-    L = { head: [m, m, iw, headH], scene: [m, m + headH, half - g / 2, rowH], bank: [m + half + g / 2, m + headH, iw - half - g / 2, rowH], strips: [m, m + headH + rowH + g, iw, ih - headH - rowH - g] };
+    // Small and upright: word; body beside bank; streams.
+    const g = cl(ih * .035, 8, 14), half = (iw - g) / 2, y1 = m + headH + g, rest = ih - headH - 2 * g, r2 = rest * .55;
+    L = { head: [m, m, iw, headH], scene: [m, y1, half, r2], bank: [m + half + g, y1, half, r2], strips: [m, y1 + r2 + g, iw, rest - r2] };
   } else if (a >= 2.9) {
-    const g = cl(iw * .02, 12, 28), c1 = iw * .25, c2 = iw * .18, c3 = iw * .28, c4 = iw - c1 - c2 - c3 - 3 * g;
-    L = { scene: [m, m, c1, ih], head: [m + c1 + g, m, c2, headH], bars: [m + c1 + g, m + headH + 6, c2, ih - headH - 6], strips: [m + c1 + c2 + 2 * g, m, c3, ih], bank: [m + c1 + c2 + c3 + 3 * g, m, c4, ih] };
+    // Body | word over bars | streams | bank.
+    const g = cl(iw * .02, 12, 28), u = iw - 3 * g, c1 = u * .25, c2 = u * .18, c3 = u * .28, c4 = u - c1 - c2 - c3, x2 = m + c1 + g, x3 = x2 + c2 + g, x4 = x3 + c3 + g;
+    L = { scene: [m, m, c1, ih], head: [x2, m, c2, headH], bars: [x2, m + headH + g, c2, ih - headH - g], strips: [x3, m, c3, ih], bank: [x4, m, c4, ih] };
   } else if (a >= 1.6) {
-    const g = cl(iw * .025, 14, 36), c1 = iw * .33, c2 = iw * .32, c3 = iw - c1 - c2 - 2 * g, bk = ih * .62;
-    L = { head: [m, m, c1, headH], scene: [m, m + headH, c1, ih - headH], strips: [m + c1 + g, m, c2, ih], bank: [m + c1 + c2 + 2 * g, m, c3, bk], bars: [m + c1 + c2 + 2 * g, m + bk + g * .7, c3, ih - bk - g * .7] };
+    // Word over body | streams | bank over bars.
+    const g = cl(iw * .025, 14, 36), u = iw - 2 * g, c1 = u * .34, c2 = u * .32, c3 = u - c1 - c2, x2 = m + c1 + g, x3 = x2 + c2 + g, bb = Math.min(ih * .36, sz * 11.5), bk = ih - bb - g;
+    L = { head: [m, m, c1, headH], scene: [m, m + headH + g, c1, ih - headH - g], strips: [x2, m, c2, ih], bank: [x3, m, c3, bk], bars: [x3, m + bk + g, c3, bb] };
   } else if (a >= .78) {
-    const g = cl(iw * .035, 12, 32), c1 = iw * .54, r1 = ih * .6;
-    const bh2 = Math.min(ih * .42, sz * 2.4 + 4 * sz * 2.4); L = { head: [m, m, c1, headH], scene: [m, m + headH, c1, r1 - headH], bank: [m + c1 + g, m, iw - c1 - g, ih - bh2 - g], strips: [m, m + r1 + g, c1, ih - r1 - g], bars: [m + c1 + g, m + ih - bh2, iw - c1 - g, bh2] };
+    // Two by two, in equal halves: word over body | bank, then streams | bars.
+    const g = cl(iw * .035, 12, 32), half = (iw - g) / 2, r1 = (ih - g) * .6, x2 = m + half + g, y2 = m + r1 + g, r2 = ih - r1 - g;
+    L = { head: [m, m, half, headH], scene: [m, m + headH + g, half, r1 - headH - g], bank: [x2, m, half, r1], strips: [m, y2, half, r2], bars: [x2, y2, half, r2] };
   } else {
-    const g = cl(ih * .025, 10, 24), r2 = ih * .38, r3 = ih * .3, half = iw * .5;
-    L = { head: [m, m, iw, headH], scene: [m, m + headH, half, r2], bank: [m + half + g, m + headH, iw - half - g, r2], strips: [m, m + headH + r2 + g, iw, r3], bars: [m, m + headH + r2 + r3 + 2 * g, iw, ih - headH - r2 - r3 - 2 * g] };
+    // One column: word; body beside bank; streams; bars.
+    const g = cl(ih * .025, 10, 24), half = (iw - g) / 2, y1 = m + headH + g, rest = ih - headH - 3 * g, r2 = rest * .42, r3 = rest * .3, y3 = y1 + r2 + g, y4 = y3 + r3 + g;
+    L = { head: [m, m, iw, headH], scene: [m, y1, half, r2], bank: [m + half + g, y1, half, r2], strips: [m, y3, iw, r3], bars: [m, y4, iw, rest - r2 - r3] };
   }
   const rd = reading(T);
   scene(c, t, T, L.scene, C, sz, fade);
-  strips(c, T, L.strips, C, sz, fade, TOK);
-  bank(c, T, L.bank, C, sz, fade, TOK);
-  if (L.bars) bars(c, T, L.bars, C, sz, fade, rd);
-  head(c, t, T, L.head, C, sz, ws, fade, rd);
+  // Between deployments nothing blanks: the streams dim but stay, and the last bank fades out under the new one.
+  strips(c, T, L.strips, C, sz, .3 + .7 * fade, TOK);
+  if (td < 1.8) bank(c, T - td - .03, L.bank, C, sz, 1 - ss(.1, 1.8, td), TOK, true);
+  bank(c, T, L.bank, C, sz, ss(0, .22, td), TOK);
+  // The answer leaves as the body starts turning into the next deployment's first activity, so an old name never sits over a new scene.
+  const fadeR = ss(0, .22, td) * (1 - ss(DL - XF, DL - XF * .45, td));
+  if (L.bars) bars(c, T, L.bars, C, sz, fadeR, rd);
+  head(c, t, T, L.head, C, sz, ws, fadeR, rd);
 }

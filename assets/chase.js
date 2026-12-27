@@ -52,10 +52,15 @@ const target = (t) => {
 };
 
 /* ── Layout: the camera view large, the two read-outs beside it (or below it on tall pictures) ── */
+// Three panels on one grid: the camera view, the feature map and the top view. Outer edges sit on the
+// plate's edges, every gutter is the same, and panels that share a row or column share its edges.
 export function layout(w, h) {
-  const m = Math.max(14, Math.min(w, h) * .035);
-  if (w / h >= 1.25) { const vw = Math.round(w * .63); return { m, wide: true, view: { x: 0, y: 0, w: vw, h }, side: { x: vw + m * 1.3, y: m * 1.6, w: w - vw - m * 2.3, h: h - m * 2.6 } }; }
-  const vh = Math.round(h * .6); return { m, wide: false, view: { x: 0, y: 0, w, h: vh }, side: { x: m, y: vh + m * 1.6, w: w - 2 * m, h: h - vh - m * 2.4 } };
+  const m = Math.max(14, Math.min(w, h) * .035), g = Math.round(Math.max(14, Math.min(w, h) * .03));
+  if (w / h >= 1.25) { const vw = Math.round(w * .63); return { m, g, wide: true, view: { x: 0, y: 0, w: vw, h }, side: { x: vw + g, y: 0, w: w - vw - g, h } }; }
+  // Tall: the view on top, two equal panels below. The view's height is chosen so the panels, which keep
+  // the view's shape, end exactly on the plate's bottom edge.
+  const half = (w - g) / 2, vh = Math.round((h - g) / (1 + half / w));
+  return { m, g, wide: false, view: { x: 0, y: 0, w, h: vh }, side: { x: 0, y: vh + g, w, h: h - vh - g } };
 }
 export const viewRect = (w, h) => layout(w, h).view;
 
@@ -219,20 +224,26 @@ export function chase(c, w, h, t, read, C, box, lensAt) {
 /* ── The read-outs: feature map and top view, the same in both passes so the lens never hides them ── */
 const tag = (c, text, x, y, C) => { c.font = '500 11px "JetBrains Mono", monospace'; c.fillStyle = rgba(C.ink, .62); c.textBaseline = 'alphabetic'; c.fillText(text, x, y); c.strokeStyle = rgba(C.ink, .16); c.lineWidth = 1; };
 function side(c, Lay, t, C) {
-  const S = Lay.side, V = Lay.view, gap = Math.max(18, Lay.m * 1.1);
-  c.clearRect(S.x - Lay.m * .6, S.y - Lay.m * 1.2, S.w + Lay.m * 1.6, S.h + Lay.m * 2.4); // clear, not paint: an opaque box shows edges under the shimmer
-  let fm, tv, key;
+  const S = Lay.side, V = Lay.view, gap = Lay.g;
+  // Clear, not paint: an opaque box shows edges under the shimmer.
+  if (Lay.wide) c.clearRect(V.w, 0, S.x + S.w - V.w + 2, S.h); else c.clearRect(0, V.h, S.w, S.y + S.h - V.h + 2);
+  let fm, tv;
   if (Lay.wide) {
-    const fh = Math.min(S.w * V.h / V.w, (S.h - gap) * .5);
-    fm = { x: S.x, y: S.y, w: Math.min(S.w, fh * V.w / V.h), h: fh };
-    tv = { x: S.x, y: fm.y + fm.h + gap, w: S.w, h: S.h - fh - gap };
+    // A column the width of the gutter away from the view, from its top edge to its bottom edge.
+    const fh = Math.round(Math.min(S.w * V.h / V.w, (S.h - gap) * .5));
+    fm = { x: S.x, y: S.y, w: S.w, h: fh };
+    tv = { x: S.x, y: S.y + fh + gap, w: S.w, h: S.h - fh - gap };
   } else {
-    const half = (S.w - gap) / 2, fh = Math.min(half * V.h / V.w, S.h);
-    fm = { x: S.x, y: S.y, w: fh * V.w / V.h, h: fh };
-    tv = { x: S.x + half + gap, y: S.y, w: half, h: Math.min(S.h, fh * 1.5) };
+    // Two equal panels, same height, flush with the view's left and right edges.
+    const half = (S.w - gap) / 2;
+    fm = { x: S.x, y: S.y, w: half, h: S.h };
+    tv = { x: S.x + half + gap, y: S.y, w: half, h: S.h };
   }
   featureMap(c, fm, C); topView(c, tv, t, C);
+  frameRect(c, V, C);
 }
+// The same faint frame on every panel, drawn inside its edge so neighbours line up to the pixel.
+function frameRect(c, R, C) { c.strokeStyle = rgba(C.ink, .14); c.lineWidth = 1; c.strokeRect(R.x + .5, R.y + .5, R.w - 1, R.h - 1); }
 function featureMap(c, R, C) {
   if (!F.v) return;
   const cw = R.w / F.cols, ch = R.h / F.rows, pad = Math.max(.6, Math.min(cw, ch) * .12);
@@ -244,7 +255,7 @@ function featureMap(c, R, C) {
     const hx = F.x[k], hy = F.y[k], hs = (cw - 2 * pad) / 2, vs = (ch - 2 * pad) / 2;
     for (let u = 0; u < 4; u++) { const jit = (rnd(k, u) - .5) * 50, ang = Math.atan2(hy, hx) + jit * Math.PI / 180; c.fillStyle = flow(Math.cos(ang), Math.sin(ang), 34 + 34 * a, .35 + .6 * a); c.fillRect(x + pad + (u % 2) * hs, y + pad + (u >> 1) * vs, hs - .5, vs - .5); }
   }
-  c.strokeStyle = rgba(C.ink, .14); c.strokeRect(R.x - .5, R.y - .5, R.w + 1, R.h + 1);
+  frameRect(c, R, C);
 }
 function topView(c, R, t, C) {
   const now = hunter(t), sc = Math.min(R.w / 70, R.h / 110), map = (wx, wy) => [R.x + R.w / 2 + (wx - now.x) * sc, R.y + R.h * .74 - (wy - now.s) * sc];
@@ -265,7 +276,7 @@ function topView(c, R, t, C) {
   const head = (pick) => { const a = map(...pick(t - .1)), b = map(...pick(t)); return Math.atan2(b[0] - a[0], -(b[1] - a[1])); };
   const qr = Math.max(4, Math.min(9, R.w * .024)); quad(c, hx, hy, qr, head(hunt), rgba(C.ink, .95)); quad(c, tx, ty, qr, head(prey), rgba(C.answer, 1));
   c.restore();
-  c.strokeStyle = rgba(C.ink, .14); c.lineWidth = 1; c.strokeRect(R.x - .5, R.y - .5, R.w + 1, R.h + 1);
+  frameRect(c, R, C);
 }
 // A tiny top-down quad: X arms and four props.
 function quad(c, x, y, r, a, col) {
