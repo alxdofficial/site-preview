@@ -61,7 +61,7 @@ const unwatch = (o) => { detach(o); owner.delete(o.el); if (can) { upper.unobser
 
 /* Pictures are shown as a stack of bands. `strip` keeps them; `fill` copies a finished picture into the ones on screen. */
 const strips = [];
-export function strip(host) { const s = { host, bands: [], w: 0, h: 0, d: 1 }; host.classList.add('banded'); strips.push(s); return s; }
+export function strip(host) { const s = { host, ground: getComputedStyle(host).getPropertyValue('--ground').trim() || GROUND, bands: [], w: 0, h: 0, d: 1 }; host.classList.add('banded'); strips.push(s); return s; }
 export function cutUp(s, w, h, d) {
   if (s.w === w && s.h === h && s.d === d) return; Object.assign(s, { w, h, d });
   const Wd = Math.round(w * d), Hd = Math.round(h * d), ph = can ? Math.round(Math.max(64, Math.round(Z / 2.2 / 8) * 8) * d) : Hd, n = Math.max(1, Math.round(Hd / ph));
@@ -78,7 +78,7 @@ export function fill(s, r, srcs, every) {
   const m = PULL * Z + 170;
   for (const b of s.bands) {
     const top = r.top + b.y / s.d; if (!every && (top > V + m || top + b.h < -m)) continue; b.blank = false;
-    const { width: w, height: h } = b.el; b.c.fillStyle = GROUND; b.c.fillRect(0, 0, w, h); for (const q of srcs) b.c.drawImage(q, 0, b.y, w, h, 0, 0, w, h);
+    const { width: w, height: h } = b.el; b.c.fillStyle = s.ground; b.c.fillRect(0, 0, w, h); for (const q of srcs) b.c.drawImage(q, 0, b.y, w, h, 0, 0, w, h);
   }
   if (!s.live) { s.live = true; s.host.classList.add('live'); }
 }
@@ -111,7 +111,7 @@ function measure() {
   }
   for (const a of all) {
     // The point that stays put: nearer to the side of the screen a thing already sits on. Things side by side keep out of each other's way, and words stay on the screen.
-    const w = a.R - a.L, free = W - w; let ax = free < 24 ? (a.L + a.R) / 2 : Math.min(a.R, Math.max(a.L, a.L * W / free)), l = a.text ? W * .012 : -Infinity, r = a.text ? W * .988 : Infinity, fit = 1;
+    const w = a.R - a.L, free = W - w; let ax = free < 24 ? (a.L + a.R) / 2 : Math.min(a.R, Math.max(a.L, a.L * W / free)), l = a.text ? W * .012 : a.stage ? a.L : -Infinity, r = a.text ? W * .988 : Infinity, fit = 1;
     if (!a.stage) for (const o of all) if (o !== a && !o.stage && Math.min(a.b, o.b) - Math.max(a.t, o.t) > 2) { if (o.R <= a.L + 1) l = Math.max(l, a.L - (a.L - o.R) * .42); else if (o.L >= a.R - 1) r = Math.min(r, a.R + (o.L - a.R) * .42); }
     if (isFinite(l) || isFinite(r)) {
       const A = SPREAD, gl = Math.max(0, a.L - l), gr = Math.max(0, r - a.R); if (gl + gr < w * A) fit = Math.max(0, (gl + gr) / (w * A));

@@ -15,6 +15,7 @@ const SANS = '"Helvetica Neue", Inter, Arial, sans-serif', MONO = '"JetBrains Mo
 const SC = new WeakMap();
 function col(rgb, a) { const i = Math.round(cl(a) * 100); let r = SC.get(rgb); if (!r) { r = new Array(101); SC.set(rgb, r); } return r[i] ?? (r[i] = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${i / 100})`); }
 const WHITE = [255, 255, 255], DIM = [169, 173, 176], GROUND = [30, 34, 36];
+let back = GROUND; // what the picture stands on: darker in the home page's opening screen
 const ramp = (stops, n = 32) => { const out = []; for (let i = 0; i < n; i++) { const u = i / (n - 1) * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(u)); out.push(mix(stops[k], stops[k + 1], u - k)); } return out; };
 // x / y / z in three muted hues (the device module may replace them so gizmos and blocks agree).
 let AX = [[236, 112, 118], [126, 204, 128], [104, 152, 240]], AXL, AXD;
@@ -461,7 +462,7 @@ function bank(c, T, box, C, sz, fade, tok, ghost = false) {
     const hit = (y) => { for (let q = 0; q < nl; q++) if (lx < LB[q * 3] + LB[q * 3 + 2] + 6 && LB[q * 3] < lx + tw + 6 && Math.abs(y - LB[q * 3 + 1]) < sz * 1.3) return true; return false; };
     if (hit(ly)) { ly = cl(Y(BOTY[a]) + r + sz + 4, top + sz, top + H); if (hit(ly)) continue; }
     LB[nl * 3] = lx; LB[nl * 3 + 1] = ly; LB[nl * 3 + 2] = tw; nl++;
-    c.fillStyle = col(GROUND, .6 * al); c.fillRect(lx - 3, ly - sz * .95, tw + 6, sz * 1.25);
+    c.fillStyle = col(back, .6 * al); c.fillRect(lx - 3, ly - sz * .95, tw + 6, sz * 1.25);
     c.fillStyle = col(HUE[a].lit, al); c.fillText(name, lx, ly);
   }
 }
@@ -509,7 +510,7 @@ function head(c, t, T, box, C, sz, ws, fade, rd) {
 /* ── Layout per plate shape ── */
 const TOK = { x: 0, y: 0, s: 6 };
 let CMP = false; // small plates: fewer words, accelerometer rows only, no bars
-export function worn(c, w, h, t, read, C) {
+export function worn(c, w, h, t, read, C) { back = C.ground;
   const T = t + OFF, [D, td] = where(T), fade = ss(0, .22, td) * (1 - ss(DL - .3, DL - .02, td));
   const a = w / h, sz = Math.round(cl(Math.min(w, h) * .026, 11, 13)), m = cl(Math.min(w, h) * .055, 14, 44), iw = w - m * 2, ih = h - m * 2;
   if (iw < 60 || ih < 60) return; // too small to draw anything legible

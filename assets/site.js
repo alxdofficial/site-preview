@@ -33,7 +33,7 @@ $$('.btn').forEach((b) => {
 });
 
 /* ── Plates: one clock, one lens per picture ── */
-const plates = $$('[data-plate]').map((el, i) => { const cv = el.querySelector('canvas'); cv.remove(); return { el, i, kind: el.dataset.plate, cv, src: document.createElement('canvas'), out: strip(el), ring: el.querySelector('.lens'), area: el.closest('[data-lens-area]') ?? el, x: 0, y: 0, tx: null, ty: null, seen: false, close: false, dirty: true, last: 0 }; });
+const plates = $$('[data-plate]').map((el, i) => { const cv = el.querySelector('canvas'); cv.remove(); const deep = el.closest('.stage'); return { el, i, C: deep ? { ...C, ground: tint('--deep-rgb') } : C, kind: el.dataset.plate, cv, src: document.createElement('canvas'), out: strip(el), ring: el.querySelector('.lens'), area: el.closest('[data-lens-area]') ?? el, x: 0, y: 0, tx: null, ty: null, seen: false, close: false, dirty: true, last: 0 }; });
 const of = (el) => plates.find((p) => p.el === el);
 const io = new IntersectionObserver((es) => es.forEach((e) => { of(e.target).seen = e.isIntersecting; }), { rootMargin: '200px' });
 const ahead = new IntersectionObserver((es) => es.forEach((e) => { const p = of(e.target); p.close = e.isIntersecting && p.el.dataset.off !== '1'; if (p.close) call(p); }), { rootMargin: thrifty ? '100px' : '900px' });
@@ -66,7 +66,9 @@ function rigs(p, cam, build) {
   p.gl.info.cams.forEach((cm, i) => {
     const M = cm.c2w, col = (j) => [M[0][j], M[1][j], M[2][j]], X = col(0), Y = col(1), Z = col(2), T = col(3), s = .07;
     const at = (u, v) => T.map((t, k) => t + Z[k] * s + X[k] * u * s * .7 + Y[k] * v * s * .52), o = pr(T), q = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)].map(pr);
-    if (!o || q.some((x) => !x)) return; const [r, g, b] = RIG[i], al = .35 + .55 * spray;
+    if (!o || q.some((x) => !x)) return; // A camera near the picture's edge fades out, so the edge never cuts one in half.
+    const room = Math.min(...[o, ...q].map((x) => Math.min(x[0], p.w - x[0], x[1], p.h - x[1]))), near = Math.min(1, Math.max(0, room / 24)); if (!near) return;
+    const [r, g, b] = RIG[i], al = (.35 + .55 * spray) * near;
     c.strokeStyle = `rgba(${r},${g},${b},${al})`; c.lineWidth = 1.1; c.beginPath();
     q.forEach((x, k) => { c.moveTo(o[0], o[1]); c.lineTo(x[0], x[1]); }); q.forEach((x, k) => (k ? c.lineTo(x[0], x[1]) : c.moveTo(x[0], x[1]))); c.closePath(); c.stroke();
     c.fillStyle = `rgba(${r},${g},${b},${al})`; c.beginPath(); c.arc(o[0], o[1], 2.2, 0, 7); c.fill();
@@ -91,7 +93,7 @@ function frame(ms) {
     p.dirty = false; clearMass();
     // The chase has read-outs beside its camera view; its lens stays on the view.
     if (p.kind === 'chase' && !CH) { p.dirty = true; continue; } const V = p.kind === 'chase' ? CH.viewRect(p.w, p.h) : { x: 0, y: 0, w: p.w, h: p.h };
-    const R = p.kind === 'chase' ? Math.min(420, Math.max(110, Math.min(V.w, V.h) * .4)) : Math.min(320, Math.max(innerWidth < 761 ? 66 : 88, Math.min(V.w, V.h) * .27)), band = false;
+    const R = p.kind === 'chase' ? Math.min(420, Math.min(V.w, V.h) / 2 - 2, Math.max(110, Math.min(V.w, V.h) * .4)) : Math.min(320, Math.max(innerWidth < 761 ? 66 : 88, Math.min(V.w, V.h) * .27)), band = false;
     // Nobody touching it: the lens wanders by itself.
     let ix = p.w * (.5 + .27 * Math.sin(t * .27 + p.i)), iy = p.h * (.5 + .17 * Math.sin(t * .41 + p.i * 2)); if (p.kind === 'chase') { const a = CH.prey(p.w, p.h, t - .4); ix = a[0] + Math.sin(t * .5) * R * .3; iy = a[1] + Math.cos(t * .37) * R * .25; }
     if (p.el.dataset.at) { const [ax, ay] = p.el.dataset.at.split(',').map(Number); ix = p.w * (ax + .05 * Math.sin(t * .3)); iy = p.h * (ay + .05 * Math.cos(t * .37)); }
@@ -125,9 +127,9 @@ function frame(ms) {
     } else {
       const paint = PAINT[p.kind]; if (!paint) { p.dirty = true; continue; } const c = p.src.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, p.w, p.h);
       // Pictures without a lens are drawn once, as the model's reading.
-      if (!p.ring) paint(c, p.w, p.h, t, true, C, [0, p.w]);
-      else { paint(c, p.w, p.h, t, false, C); clearMass(); c.save(); c.beginPath(); band ? c.rect(p.x - RR, 0, RR * 2, p.h) : c.arc(p.x, p.y, R, 0, 7); c.clip(); c.clearRect(0, 0, p.w, p.h);
-        paint(c, p.w, p.h, t, true, C, [p.x - RR, p.x + RR], [p.x, p.y, R]); c.restore(); }
+      if (!p.ring) paint(c, p.w, p.h, t, true, p.C, [0, p.w]);
+      else { paint(c, p.w, p.h, t, false, p.C); clearMass(); c.save(); c.beginPath(); band ? c.rect(p.x - RR, 0, RR * 2, p.h) : c.arc(p.x, p.y, R, 0, 7); c.clip(); c.clearRect(0, 0, p.w, p.h);
+        paint(c, p.w, p.h, t, true, p.C, [p.x - RR, p.x + RR], [p.x, p.y, R]); c.restore(); }
     }
     // Every picture passes through the same shimmer on its way to the screen.
     if (p.ring) mass.ring = [p.x, p.y, R];

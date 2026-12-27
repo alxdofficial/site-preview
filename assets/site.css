@@ -2,7 +2,7 @@
 @property --mx { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
 :root {
   color-scheme: dark;
-  --ground-rgb: 30, 34, 36; --ink-rgb: 252, 250, 245; --read-rgb: 165, 228, 214; --answer-rgb: 255, 174, 117; --teal: 165, 228, 214; --orange: 255, 174, 117;
+  --ground-rgb: 30, 34, 36; --deep-rgb: 18, 21, 23; --ink-rgb: 252, 250, 245; --read-rgb: 165, 228, 214; --answer-rgb: 255, 174, 117; --teal: 165, 228, 214; --orange: 255, 174, 117;
   --dim: #A9ADB0; --line: #3A4043; --press: #1E2224; --glow: .4;
  
   --serif: "Playfair Display", "Playfair Stand-in", Georgia, serif; --mono: "JetBrains Mono", ui-monospace, monospace; --sans: "Helvetica Neue", Inter, Arial, sans-serif;
@@ -37,17 +37,18 @@ p { text-wrap: pretty; } .data { font: 400 .8rem/1.55 var(--mono); color: var(--
 figcaption, .cap { font: 400 var(--cap)/1.5 var(--sans); color: var(--dim); } .meta { color: var(--dim); }
 
 /* Contents */
-.issue { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 41fr) minmax(0, 59fr); }
+.issue { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 382fr) minmax(0, 618fr); } /* golden section: words to picture */
 .issue .text { position: relative; z-index: 3; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: calc(var(--bar) + clamp(20px, 6svh, 90px)) 0 clamp(26px, 5svh, 60px) var(--m); pointer-events: none; } .issue .text > * { pointer-events: auto; }
 .issue h1 { font-size: min(6.7vw, 13.4svh); letter-spacing: -.035em; margin-left: -.03em; }
-.lede { font: 400 clamp(1.1rem, 1.2vw, 1.3rem)/1.46 var(--serif); max-width: 25em; margin-top: 1em; color: var(--dim); }
-.contents { list-style: none; padding: 0; align-self: flex-start; counter-reset: n; } .contents li { counter-increment: n; } .contents a { display: block; text-decoration: none; padding: .16em 0; font-size: min(2.5vw, 5svh); color: var(--dim); transition: color .3s; }
+.lede { font: 400 clamp(1rem, 1.2vw, 1.3rem)/1.46 var(--serif); max-width: 25em; margin-top: 1em; color: var(--dim); }
+.contents { list-style: none; padding: 0; align-self: flex-start; counter-reset: n; } .contents li { counter-increment: n; } .contents a { display: block; text-decoration: none; padding: .16em 0; font-size: min(2.3vw, 5svh); color: var(--dim); transition: color .3s; }
 .contents b { display: grid; grid-template-columns: 2.4rem 1fr; align-items: baseline; font: 400 1em/1.1 var(--serif); letter-spacing: -.028em; }
 .contents b::before { content: counter(n, decimal-leading-zero); font: 500 .78rem/1 var(--sans); letter-spacing: .04em; color: var(--dim); font-variant-numeric: tabular-nums; } .contents .sub { padding-left: 2.4rem; }
 .contents .sub { display: grid; grid-template-rows: 0fr; font: 400 1rem/1.5 var(--sans); color: var(--dim); opacity: 0; transition: grid-template-rows .55s var(--ease), opacity .4s; } .contents .sub > span { overflow: hidden; }
 .contents a[data-on] { color: var(--ink); } .contents a[data-on] .sub { grid-template-rows: 1fr; opacity: 1; }
-.stage { position: absolute; inset: 0 0 0 41%; } .stage [data-plate] { position: absolute; inset: var(--bar) 0 58px; opacity: 0; transition: opacity .6s; } .stage [data-plate].on { opacity: 1; }
-.stage [data-plate="rebuild"] { left: -6%; }
+/* The moving picture always stands on a darker ground than the words beside it. */
+.stage { --ground: rgb(var(--deep-rgb)); --pad: clamp(16px, 1.7vw, 40px); position: absolute; inset: 0 0 0 38.2%; background: var(--ground); } .stage [data-plate] { position: absolute; inset: var(--bar) var(--pad); opacity: 0; transition: opacity .6s; } .stage [data-plate].on { opacity: 1; }
+.stage [data-plate="rebuild"] { left: 0; right: 0; } .issue .contents { padding-right: 24px; }
 /* Touch screens have no hover, so the picture cycles; these bars show which project is playing. */
 .ticks { display: none; } .cycle .ticks { display: flex; position: absolute; z-index: 4; left: 0; right: var(--m); top: auto; bottom: 24px; gap: 6px; }
 .ticks i { flex: 1; height: 2px; background: rgba(var(--ink-rgb), .18); position: relative; overflow: hidden; } .ticks i::after { content: ""; position: absolute; inset: 0; background: rgb(var(--ink-rgb)); transform: scaleX(0); transform-origin: left; }
@@ -86,9 +87,9 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
 
 /* Portrait tablets: the picture takes the middle, the four titles stand two by two under it */
 @media (max-width: 1000px) and (orientation: portrait) {
-  .issue { display: flex; flex-direction: column; } .issue .text { display: contents; } .issue .who { order: 1; padding: calc(var(--bar) + 3svh) var(--m) 0; } .issue h1 { font-size: 14.5vw; }
-  .stage { order: 2; position: relative; inset: auto; flex: 1 1 auto; min-height: 40svh; } .stage [data-plate], .stage [data-plate="rebuild"] { inset: 0 0 44px; } .stage figcaption { left: var(--m); bottom: 6px; text-align: left; }
-  .contents { order: 3; align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; padding: 22px var(--m) 40px; } .contents a { font-size: 1.9rem; } .contents .sub { grid-template-rows: 1fr; opacity: 1; color: var(--dim); }
+  .issue { display: flex; flex-direction: column; } .issue .text { display: contents; } .issue .who { order: 1; padding: calc(var(--bar) + 3svh) var(--m) 28px; } .lede { font-size: 1.16rem; } .issue h1 { font-size: 12.4vw; }
+  .stage { order: 2; position: relative; inset: auto; flex: 1 1 0; min-height: 40svh; max-height: 61.8svh; margin-top: auto; } .stage [data-plate], .stage [data-plate="rebuild"] { inset: 24px 0 48px; } .stage figcaption { left: var(--m); bottom: 6px; text-align: left; }
+  .contents { order: 3; align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; padding: 22px var(--m) 40px; } .contents a { font-size: 1.56rem; } .contents .sub { display: none; }
   .cycle .ticks { left: var(--m); top: auto; bottom: 14px; }
   .feature .btn { justify-self: start; }
 }
@@ -114,16 +115,16 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
   @media (orientation: portrait) {
     html { scroll-padding-top: 20px; }
     /* Home: name, picture, bars and list fill one screen; the picture takes what is left, and the list ends above the thumb bar. */
-    .issue .who { padding-top: 30px; } .lede { font-size: min(.95rem, 4.3vw); line-height: 1.5; margin-top: .9em; text-wrap: balance; } .stage { flex: 1 1 auto; min-height: 210px; max-height: calc(122vw + 30px); }
-    .stage [data-plate], .stage [data-plate="rebuild"] { inset: 0 0 30px; } .cycle .ticks { bottom: 12px; }
+    .issue .who { padding-top: clamp(16px, 3.5svh, 30px); } .issue h1 { font-size: min(18.6vw, 9.8svh); } .lede { font-size: min(.95rem, 4.3vw); line-height: 1.5; margin-top: .9em; text-wrap: balance; } .stage { flex: 1 1 0; min-height: 210px; max-height: 61.8svh; }
+    .stage [data-plate], .stage [data-plate="rebuild"] { inset: 16px 0 38px; } .cycle .ticks { bottom: 16px; }
     .contents { padding: 10px var(--m) calc(82px + env(safe-area-inset-bottom)); } .contents a { font-size: 1.34rem; padding: 4px 0; }
     /* Touch phones: one title at a time. Spare height goes above the picture, so the picture, its bars and its title sit together at the foot of the screen, apart from the name.
        The four titles stand in a sideways strip under the bars; the one playing is lit, the next peeks in faded at the right edge, and a swipe moves between them. */
-    .cycle .issue .who { padding-bottom: clamp(30px, 9.5svh, 96px); } .cycle .stage { margin-top: auto; }
+    .cycle .issue .who { padding-bottom: clamp(16px, 2.8svh, 28px); } .cycle .stage { margin-top: auto; }
     .cycle .contents { --peek: 46px; --gutter: 26px; --fade: linear-gradient(90deg, transparent, #000 var(--m), #000 calc(100% - var(--m) - var(--peek)), rgba(0, 0, 0, .42) calc(100% - var(--m) - var(--peek) + var(--gutter)), transparent);
       position: relative; display: flex; gap: var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-padding-inline: var(--m); padding: 0 calc(var(--m) + var(--peek)) 0 var(--m); margin-bottom: calc(84px + env(safe-area-inset-bottom)); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
     .cycle .contents::-webkit-scrollbar { display: none; } .cycle .contents li { flex: 0 0 calc(100vw - 2 * var(--m) - var(--peek)); scroll-snap-align: start; scroll-snap-stop: always; }
-    .cycle .contents a { height: 100%; font-size: min(1.2rem, calc((100vw - 86px) / 16.4)); padding: 4px 0 8px; -webkit-tap-highlight-color: transparent; } .cycle .contents b { display: block; line-height: 1.08; } .cycle .contents b::before { content: none; }
+    .cycle .contents a { height: 100%; font-size: min(1.2rem, calc((100vw - 86px) / 16.4)); padding: 16px 0 8px; -webkit-tap-highlight-color: transparent; } .cycle .contents b { display: block; line-height: 1.08; } .cycle .contents b::before { content: none; }
     .issue + .f-rebuild { padding-top: 24px; }
     /* The chase caption explains the circle, so on one column it sits under the picture like every other caption. */
     .f-chase { display: flex; flex-direction: column; } .f-chase .row, .f-chase .row > div { display: contents; } .f-chase figcaption { order: 1; margin: 12px var(--m) 0; } .f-chase h2 { order: 2; margin: 30px var(--m) .34em; } .f-chase .row p { order: 3; margin-left: var(--m); margin-right: var(--m); } .f-chase .btn.more { order: 4; align-self: flex-start; margin-left: calc(var(--m) - 18px); }
@@ -132,13 +133,14 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
 }
 
 /* Phones on their side */
+@media (max-height: 500px) and (orientation: landscape) and (min-width: 740px) { .issue.issue { grid-template-columns: minmax(0, 382fr) minmax(0, 618fr); } .issue .stage { left: 38.2%; } .issue .lede { font-size: .88rem; } }
 @media (max-height: 500px) and (orientation: landscape) {
   /* Sideways phones narrower than 761px also match the upright block above, so every two-column layout is restored here. */
   :root { --bar: 0px; --gap: 72px; --m: max(clamp(20px, 3.4vw, 96px), env(safe-area-inset-left), env(safe-area-inset-right)); } .back { display: block; margin-bottom: 0; }
   /* Home: name, line and contents on the left, the cycling picture on the right, all in one short screen; the bars sit in a clear band above the picture. */
   .issue { grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); } .issue .text { padding: 20px 0 18px var(--m); gap: 14px; } .issue .who { padding-top: 0; } .issue h1 { font-size: 3.3rem; } .lede { font-size: .98rem; line-height: 1.4; margin-top: .5em; }
   .contents { padding: 0; } .contents a { font-size: 1.2rem; padding: 2px 0; } .contents b { grid-template-columns: 2.1rem 1fr; } .contents .sub { display: none; }
-  .stage { inset: 0 0 0 46%; height: auto; min-height: 0; max-height: none; } .stage [data-plate] { inset: 30px 0 0; } .stage [data-plate="rebuild"] { left: -6%; } .cycle .ticks { top: 14px; bottom: auto; left: 0; right: var(--m); } .stage figcaption { display: none; }
+  .stage { inset: 0 0 0 46%; height: auto; min-height: 0; max-height: none; } .stage [data-plate] { inset: 30px 12px 0; } .stage [data-plate="rebuild"] { left: 0; right: 0; } .cycle .ticks { top: 14px; bottom: auto; left: 0; right: var(--m); } .stage figcaption { display: none; }
   .feature { padding-top: var(--gap); } .feature h2 { font-size: 2.5rem; margin-bottom: .3em; }
   .f-rebuild { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; padding: var(--gap) 0 0 var(--m); align-items: center; } .f-rebuild figure { order: 0; } .f-rebuild > div { padding: 0; } .f-rebuild figcaption { padding: 0 var(--m) 0 0; }
   .f-worn .row { display: grid; } .f-worn [data-plate] { height: min(250px, 72svh); }
