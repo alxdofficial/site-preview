@@ -37,8 +37,8 @@ p { text-wrap: pretty; } .data { font: 400 .8rem/1.55 var(--mono); color: var(--
 figcaption, .cap { font: 400 var(--cap)/1.5 var(--sans); color: var(--dim); } .meta { color: var(--dim); }
 
 /* Contents */
-.issue { position: relative; min-height: 100svh; display: grid; --cut: calc(var(--m) + (100% - 2 * var(--m)) * .382); grid-template-columns: var(--cut) minmax(0, 1fr); } /* golden section between the page's margins: words to picture */
-.issue .text { position: relative; z-index: 3; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: var(--bar) 0 var(--m) var(--m); pointer-events: none; } .issue .text > * { pointer-events: auto; }
+.issue { position: relative; min-height: 100svh; display: grid; --head: calc(var(--bar) + clamp(32px, 6.5svh, 88px)); --cut: calc(var(--m) + (100% - 2 * var(--m)) * .382); grid-template-columns: var(--cut) minmax(0, 1fr); } /* golden section between the page's margins: words to picture */
+.issue .text { position: relative; z-index: 3; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: var(--head) 0 var(--m) var(--m); pointer-events: none; } .issue .text > * { pointer-events: auto; }
 .issue h1 { font-size: min(6.7vw, 13.4svh); letter-spacing: -.035em; margin-left: -.03em; }
 .lede { font: 400 clamp(1rem, 1.2vw, 1.3rem)/1.46 var(--serif); max-width: 25em; margin-top: 1em; color: var(--dim); }
 .contents { list-style: none; padding: 0; align-self: flex-start; counter-reset: n; } .contents li { counter-increment: n; } .contents a { display: block; text-decoration: none; padding: .16em 0; font-size: min(2.3vw, 5svh); color: var(--dim); transition: color .3s; }
@@ -47,8 +47,8 @@ figcaption, .cap { font: 400 var(--cap)/1.5 var(--sans); color: var(--dim); } .m
 .contents .sub { display: grid; grid-template-rows: 0fr; font: 400 1rem/1.5 var(--sans); color: var(--dim); opacity: 0; transition: grid-template-rows .55s var(--ease), opacity .4s; } .contents .sub > span { overflow: hidden; }
 .contents a[data-on] { color: var(--ink); } .contents a[data-on] .sub { grid-template-rows: 1fr; opacity: 1; }
 /* The moving picture always stands on a darker ground than the words beside it. */
-.stage { --ground: rgb(var(--deep-rgb)); --pad: clamp(16px, 1.7vw, 40px); position: absolute; inset: var(--bar) var(--m) var(--m) var(--cut); background: var(--ground); overflow: clip; } .stage [data-plate] { position: absolute; inset: var(--pad); opacity: 0; transition: opacity .6s; } .stage [data-plate].on { opacity: 1; }
-.stage [data-plate="rebuild"] { left: 0; right: 0; } .issue .contents { padding-right: 24px; }
+.stage { --ground: rgb(var(--deep-rgb)); --pad: clamp(16px, 1.7vw, 40px); position: absolute; inset: var(--head) var(--m) var(--m) var(--cut); background: var(--ground); overflow: clip; } .stage [data-plate] { position: absolute; inset: var(--pad); opacity: 0; transition: opacity .6s; } .stage [data-plate].on { opacity: 1; }
+.issue .contents { padding-right: 24px; }
 /* Touch screens have no hover, so the picture cycles; these bars show which project is playing. */
 .ticks { display: none; } .cycle .ticks { display: flex; position: absolute; z-index: 4; left: 0; right: var(--m); top: auto; bottom: 24px; gap: 6px; }
 .ticks i { flex: 1; height: 2px; background: rgba(var(--ink-rgb), .18); position: relative; overflow: hidden; } .ticks i::after { content: ""; position: absolute; inset: 0; background: rgb(var(--ink-rgb)); transform: scaleX(0); transform-origin: left; }
