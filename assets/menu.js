@@ -4,7 +4,7 @@ const OUT = [['GitHub', 'https://github.com/alxdofficial'], ['LinkedIn', 'https:
 const list = (a) => `<ul>${a.map(([t, h]) => `<li><a href="${h}"${/^https?:/.test(h) ? ' target="_blank" rel="noopener"' : ''}>${t}</a></li>`).join('')}</ul>`;
 const col = (cls, title, body) => `<div class="${cls}"><div class="eyebrow">${title}</div>${body}</div>`;
 const PANELS = {
-  about: col('lead', 'About', list([['About me', at('#about')], ['Write to me', at('#write')]])) + col('', 'Elsewhere', list(OUT)) + col('', 'Now', `<p>PhD student in computer science at HKUST. Based in Hong Kong + Vancouver.</p><a class="cta" href="${at('#cv')}">Read the CV</a>`),
+  about: col('lead', 'About', list([['About me', at('#about')], ['Write to me', at('#write')]])) + col('', 'Elsewhere', list(OUT)) + col('', 'Now', `<p>PhD student in computer science at HKUST. Based in Hong Kong + Vancouver.</p><a class="cta" href="alex-ding-cv.pdf" target="_blank" rel="noopener">Read the CV</a>`),
 };
 nav.insertAdjacentHTML('afterend', `<div class="floor"></div><div class="aura"></div><div class="mega">${Object.entries(PANELS).map(([k, h]) => `<div class="panel" id="panel-${k}" hidden>${h}</div>`).join('')}</div>`);
 
@@ -39,8 +39,10 @@ mega.addEventListener('focusout', (e) => { if (e.relatedTarget && !mega.contains
 /* Phone bar */
 const I = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON = { mail: '<path d="M3 5h18v14H3z"/><path d="m3 6 9 7 9-7"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>', page: '<path d="M6 3h9l4 4v14H6z"/><path d="M10 12h5M10 16h5"/>' };
-const ROWS = [['user', 'About', at('#about')], ['page', 'CV', at('#cv')], ['mail', 'Email me', at('#write')]];
-top.insertAdjacentHTML('beforeend', `<nav class="rail" aria-label="Main, phone"><div class="plate"></div><div class="shade"></div><div class="veil"></div><ul class="column" id="column">${ROWS.map(([i, t, h]) => `<li><a href="${h}">${I(ICON[i])}<span>${t}</span></a></li>`).join('')}</ul><div class="keys"><button type="button" aria-label="Menu" aria-expanded="false" aria-controls="column"><span class="burger"><i></i><i></i><i></i></span></button></div></nav>`);
+// Safari on iPhone lets the page show through under its floating bar; Chrome there does not (see .ledge in menu.css).
+const under = /iPhone|iPod/.test(navigator.userAgent) && !/CriOS/.test(navigator.userAgent);
+const ROWS = [['user', 'About', at('#about')], ['page', 'CV', 'alex-ding-cv.pdf'], ['mail', 'Email me', at('#write')]];
+top.insertAdjacentHTML('beforeend', `${under ? '<div class="sink" aria-hidden="true"></div><div class="ledge" aria-hidden="true"></div>' : ''}<nav class="rail" aria-label="Main, phone"><div class="plate"></div><div class="shade"></div><div class="veil"></div><ul class="column" id="column">${ROWS.map(([i, t, h]) => `<li><a href="${h}"${/pdf$/.test(h) ? ' target="_blank" rel="noopener"' : ''}>${I(ICON[i])}<span>${t}</span></a></li>`).join('')}</ul><div class="keys"><button type="button" aria-label="Menu" aria-expanded="false" aria-controls="column"><span class="burger"><i></i><i></i><i></i></span></button></div></nav>`);
 const rail = top.querySelector('.rail'), burger = rail.querySelector('button'), column = rail.querySelector('.column');
 function tap(on) {
   if (on) {
