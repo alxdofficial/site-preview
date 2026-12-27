@@ -1,7 +1,7 @@
 // Gravity: the page bends light the way mass does. Three kinds of mass, all in CSS px of the picture being drawn:
 //   rod   a thin line of mass (a scanner sweep, a playhead). Light from behind it reaches the eye on both sides.
 //   gate  a frame that data falls into and out of. Its ends are horizons: things stretch along the fall and squeeze across it.
-//   ring  the round lens. Space inside a hollow shell is flat, so the reading stays clear; the picture outside wraps round it.
+//   ring  the round lens. It has no mass and bends nothing: only a plain thin circle is drawn.
 // The top and bottom of the screen are horizons too, for the pictures (in shimmer.js) and for the text (below).
 export const mass = { rods: [], gates: [], ring: null };
 export const clearMass = () => { mass.rods.length = mass.gates.length = 0; mass.ring = null; };
@@ -38,6 +38,8 @@ function split(node, letters) {
   for (const s of parts) {
     if (!s.trim()) { out.append(s); continue; }
     const first = k === 0, last = k === words.length - 1; k++;
+    // A comma straight after a bold name rides inside that name's last word, in its own weight and colour, so the two bend as one.
+    if (first && glued[0] && !letters) { const host = [...(node.previousSibling.querySelectorAll?.('.fall') ?? [])].pop(); if (host) { const cs = getComputedStyle(p), t = document.createElement('span'); t.textContent = s; t.style.fontWeight = cs.fontWeight; t.style.color = cs.color; host.append(t); continue; } }
     if ((first && glued[0]) || (last && glued[1])) { out.append(s); continue; }
     const w = document.createElement('span'); w.className = 'fall';
     if (letters) for (const ch of s) { const l = document.createElement('span'); l.className = 'fall'; l.textContent = ch; w.append(l); made.push(l); } else { w.textContent = s; made.push(w); }

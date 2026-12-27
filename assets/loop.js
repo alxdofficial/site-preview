@@ -275,7 +275,7 @@ export function loop(c, w, h, t, inLens, C) {
     if (L.wide) { const grd = c.createLinearGradient(0, L2 - 26, 0, L2); grd.addColorStop(0, rgba(teal, 0)); grd.addColorStop(1, rgba(teal, .18)); c.fillStyle = grd; c.fillRect(gx, L2 - 26, gw, 26); c.fillStyle = rgba(teal, .9); c.fillRect(gx, L2 - 1, gw, 1.5); }
     else { const y = gy + gh * scan, grd = c.createLinearGradient(0, y - 18, 0, y); grd.addColorStop(0, rgba(teal, 0)); grd.addColorStop(1, rgba(teal, .18)); c.fillStyle = grd; c.fillRect(gx, y - 18, gw, 18); c.fillStyle = rgba(teal, .9); c.fillRect(gx, y - 1, gw, 1.5); }
   }
-  if (scanning) { const g0 = fr[0], gl = fr[fr.length - 1], y = g0.y + (gl.y + gl.h - g0.y) * scan; rod(gl.x + gl.w, y, g0.x, y, 5, 64, Math.min(1, scan / .1, (1.02 - scan) / .1)); }
+  if (scanning) { const g0 = fr[0], gl = fr[fr.length - 1], y = g0.y + (gl.y + gl.h - g0.y) * scan; rod(gl.x + gl.w, y, g0.x, y, 1.1, 44, Math.min(1, scan / .1, (1.02 - scan) / .1)); }
   // Index: one cell per frame, filled as the scan passes it.
   const I = L.idx; box(c, I.x, I.y, I.w, I.h, ink, .14);
   tag(c, L, 'INDEX', I.lx, I.ly, scanning ? teal : DIM, scanning ? .9 : .5);
@@ -421,7 +421,7 @@ export function loop(c, w, h, t, inLens, C) {
     c.beginPath(); for (let px = T.ix; px <= x2; px += 3) px === T.ix ? c.moveTo(px, yv(px)) : c.lineTo(px, yv(px)); c.strokeStyle = rgba(org, .8); c.lineWidth = 1.2; c.stroke(); c.globalAlpha = 1;
   }
   // At export, a playhead runs the finished cut once.
-  if (!st && s >= EXPORT && s < END + .2) { const px = T.ix + T.iw * io((s - EXPORT) / .6); c.globalAlpha = 1; c.fillStyle = rgba(org, dyn); c.fillRect(px - .75, T.ry, 1.5, T.m[0] + T.m[1] - T.ry); rod(px, T.ry, px, T.m[0] + T.m[1], 3.2, 50, dyn); }
+  if (!st && s >= EXPORT && s < END + .2) { const px = T.ix + T.iw * io((s - EXPORT) / .6); c.globalAlpha = 1; c.fillStyle = rgba(org, dyn); c.fillRect(px - .75, T.ry, 1.5, T.m[0] + T.m[1] - T.ry); rod(px, T.ry, px, T.m[0] + T.m[1], .9, 38, dyn); }
 
   c.globalAlpha = 1; c.letterSpacing = '0px'; c.textAlign = 'left'; c.restore();
 }

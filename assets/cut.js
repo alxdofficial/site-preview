@@ -163,7 +163,7 @@ export function cut(c, w, h, t, read, C) {
   // The query's own feature column rides along the wall, comparing itself with every strip.
   if (matching && Q) {
     const cs = Math.max(5, Math.min(9, L.wall[3] / 16)), colH = cs * 12, x = Math.min(L.wall[0] + L.wall[2] - cs - 2, sweepX + 4), y = L.wall[1] + Math.max(0, (Math.min(L.wall[3], W.rows * (W.tiles[0].h + W.tiles[0].bar + 7)) - colH) / 2);
-    { const sh = Math.min(L.wall[3], W.rows * (W.tiles[0].h + W.tiles[0].bar + 7)), u = cl((s - matching.at) / R); rod(sweepX, L.wall[1], sweepX, L.wall[1] + sh, 6, Math.min(110, L.wall[2] * .2), fade * Math.min(1, u / .12, (1 - u) / .12)); }
+    { const sh = Math.min(L.wall[3], W.rows * (W.tiles[0].h + W.tiles[0].bar + 7)), u = cl((s - matching.at) / R); rod(sweepX, L.wall[1], sweepX, L.wall[1] + sh, 1.1, Math.min(56, L.wall[2] * .12), fade * Math.min(1, u / .12, (1 - u) / .12)); }
     c.fillStyle = rgba(C.read, .9); c.fillRect(sweepX, L.wall[1], 1, Math.min(L.wall[3], W.rows * (W.tiles[0].h + W.tiles[0].bar + 7)));
     for (let j = 0; j < 12; j++) { c.fillStyle = rgba(C.ground, 1); c.fillRect(x - 1, y + j * cs - 1, cs + 2, cs + 1); c.fillStyle = rgba(FEAT[j % 8], .25 + .7 * Q[j]); c.fillRect(x, y + j * cs, cs, cs - 1); }
   }
@@ -249,7 +249,7 @@ export function cut(c, w, h, t, read, C) {
   if (op || s > PLAY[0]) {
     let px; if (s > PLAY[0]) px = X(TOTAL * cl((s - PLAY[0]) / (PLAY[1] - PLAY[0])));
     else { const was = opI > 0 ? FOCUS[OPS[opI - 1].op][0] : 0; px = X(lerp(was, FOCUS[op.op][0], ease((s - op.land) / .3))); }
-    c.globalAlpha = fade; c.fillStyle = rgba(C.answer, 1); c.fillRect(px - 1, ty + fs + 2, 2, th - fs - 2); c.beginPath(); c.moveTo(px - 4, ty + fs + 2); c.lineTo(px + 4, ty + fs + 2); c.lineTo(px, ty + fs + 7); c.fill(); rod(px, ty + fs + 2, px, ty + th, 3.4, 54, fade);
+    c.globalAlpha = fade; c.fillStyle = rgba(C.answer, 1); c.fillRect(px - 1, ty + fs + 2, 2, th - fs - 2); c.beginPath(); c.moveTo(px - 4, ty + fs + 2); c.lineTo(px + 4, ty + fs + 2); c.lineTo(px, ty + fs + 7); c.fill(); rod(px, ty + fs + 2, px, ty + th, .9, 40, fade); // light: the line stays one line
   }
 
   /* The session log */

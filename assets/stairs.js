@@ -182,7 +182,7 @@ export function stairs(c, w, h, t, inLens, C) {
   }
   c.globalAlpha = 1;
   // The recolouring front is a line of mass crossing the cloud.
-  if (moving && !reset) { const x = w * (.02 + .96 * u); rod(x, h * .2, x, h * .93, 7, Math.min(150, w * .16), Math.min(1, u / .12, (1 - u) / .12)); }
+  if (moving && !reset) { const x = w * (.02 + .96 * u); c.fillStyle = `rgba(165,228,214,${(.6 * Math.min(1, u / .12, (1 - u) / .12)).toFixed(3)})`; c.fillRect(x - .5, h * .2, 1, h * .73); rod(x, h * .2, x, h * .93, 1.1, Math.min(56, w * .1), Math.min(1, u / .12, (1 - u) / .12)); }
   // Names of the activities, in their own colour, so a cluster wearing another's colour shows it.
   for (const g of L.tags) tag(c, TAGS[g.a], g.x, g.y, sz, .82, LIT[g.a]);
   // The steps: a quiet tick each, the current one filling while it holds, like the bars on the contents page.

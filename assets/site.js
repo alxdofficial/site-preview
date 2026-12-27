@@ -81,7 +81,7 @@ function frame(ms) {
     } else if (p.kind === 'register') {
       if (!p.gl) continue; const cam = p.gl.info.cams.find((c) => c.name === p.el.dataset.cam); p.gl.setPose(+p.el.dataset.u);
       if (!p.done || p.dw !== p.src.width) { p.gl.draw(fromPhoto(cam), { ink: [1, 1, 1], lens: [0, 0], R: 1, size: .0105, full: 1 }); p.done = 1; p.dw = p.src.width; }
-// The photo and the rebuilt view go into one picture, so the photo's light can bend round the lens too.
+      // The photo and the rebuilt view go into one picture, so both bend together at the screen's edges.
       const im = p.el.querySelector('img'); if (im?.complete && im.naturalWidth) {
         p.mix ??= document.createElement('canvas'); const m = p.mix; if (m.width !== p.src.width || m.height !== p.src.height) { m.width = p.src.width; m.height = p.src.height; }
         const c = m.getContext('2d'), z = Math.max(m.width / im.naturalWidth, m.height / im.naturalHeight), iw = im.naturalWidth * z, ih = im.naturalHeight * z;
@@ -100,7 +100,7 @@ function frame(ms) {
         paint(c, p.w, p.h, t, true, C, [p.x - RR, p.x + RR], [p.x, p.y, R]); c.restore(); }
     }
     // Every picture passes through the same shimmer on its way to the screen.
-    if (p.ring) mass.ring = [p.x, p.y, R, false];
+    if (p.ring) mass.ring = [p.x, p.y, R];
     shimmer(p.kind === 'register' && p.mix ? p.mix : p.src, p.cv, t, d, p.i, 1, still ? null : p.rect);
   }
   requestAnimationFrame(frame);

@@ -393,7 +393,7 @@ function bank(c, T, box, C, sz, fade, tok, ghost = false) {
   for (const P of PASSES) if (!ghost && td > P - .05 && td < P + SW + .45) {
     const u = cl((td - P) / SW), x = X(u), a = (1 - ss(P + SW, P + SW + .45, td)) * fade, gw2 = Math.min(bw * .14, x - x0);
     if (gw2 > 1) { const g = c.createLinearGradient(x - gw2, 0, x, 0); g.addColorStop(0, col(C.read, 0)); g.addColorStop(1, col(C.read, .09 * a)); c.fillStyle = g; c.fillRect(x - gw2, top, gw2, H); }
-    c.fillStyle = col(C.read, .7 * a); c.fillRect(x, top, 1, H); rod(x, top, x, top + H, 6, Math.min(110, bw * .3), a * ss(0, .12, u));
+    c.fillStyle = col(C.read, .7 * a); c.fillRect(x, top, 1, H); rod(x, top, x, top + H, 1.1, Math.min(56, bw * .16), a * ss(0, .12, u));
   }
   // Faint links between each window and its nearest earlier neighbour, in the colour it carries.
   c.lineWidth = 1;

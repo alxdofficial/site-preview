@@ -9,7 +9,7 @@ void main(){ uv = xy * .5 + .5; gl_Position = vec4(xy, 0., 1.); }`;
 const FS = `#version 300 es
 precision highp float;
 uniform sampler2D tex; uniform vec2 res, seed; uniform float t, k, amt;
-uniform vec4 rodA[3], gateA[4], ring, hz; uniform vec2 rodB[3]; uniform vec3 hx; uniform vec3 gateB[4]; uniform int nr, ng;
+uniform vec4 rodA[3], gateA[4], hz; uniform vec3 ring; uniform vec2 rodB[3]; uniform vec3 hx; uniform vec3 gateB[4]; uniform int nr, ng;
 in vec2 uv; out vec4 o;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -45,25 +45,13 @@ vec2 trace(vec2 P, float g, out float shift, out float cut, out vec3 lit){
     float w = max(0., 1. - dist / rodB[i].y); if (w <= 0.) continue; w *= w * (3. - 2. * w);
     float sv = abs(v) < .01 ? .01 : v;
     vec2 al = nx * (atan((L - u) / sv) + atan(u / sv)) + ax * .5 * log((u * u + v * v + 1.) / ((L - u) * (L - u) + v * v + 1.));
+    // It only leans on its surroundings: the pull eases to nothing at the line itself, so the line stays whole and nothing repeats.
+    al *= smoothstep(0., 14. * k, abs(v));
     Q -= al * rodB[i].x * w * g;
-    // Where the bent path runs straight into the mass is its horizon: a bright rim, teal ahead of the sweep, almond behind.
+    // A faint glow, teal ahead of the sweep and almond behind.
     float full = rodB[i].x * w, bv = abs(v - dot(al, nx) * full) / k, in1 = smoothstep(0., 1., full / (3. * k)) * (1. - smoothstep(0., 14. * k, o));
     vec3 hue = v < 0. ? TEAL : ALMOND; float near = exp(-abs(v) / (full * 4. + 4. * k));
     lit += hue * in1 * (.5 * exp(-bv * bv * .06) + .2 * exp(-bv / 16.)); shift += (v < 0. ? 1. : -1.) * near * in1 * .9;
-  }
-  // The round lens: outside it, light curls round the shell and is dragged along by its spin.
-  if (ring.z > 0.) {
-    vec2 d = P - ring.xy; float r = length(d), R = ring.z, an = atan(d.y, d.x);
-    float beam = .5 + .5 * cos(an - t * .5); beam *= beam;
-    if (r > R) {
-      float x = (r - R) / (R * .62), w = max(0., 1. - x); w *= w;
-      float rr = r - .3 * R * w * g * R / r, tw = .62 * w * w * g; vec2 e = d / r;
-      vec2 s = ring.xy + mat2(cos(tw), sin(tw), -sin(tw), cos(tw)) * e * rr;
-      Q += s - P; shift += (beam - .42) * w * 1.5;
-      if (ring.w > 0.) cut *= exp(-(r - R) / (3.5 * k)) ;
-    } else { float w = max(0., 1. - (R - r) / (R * .2)); float tw = -.16 * w * w * w * g; Q += ring.xy + mat2(cos(tw), sin(tw), -sin(tw), cos(tw)) * d - P; }
-    float e = (r - R) / k;
-    lit += mix(ALMOND, TEAL, smoothstep(.2, .75, beam)) * (exp(-e * e * .8) * (.42 + .62 * beam) + exp(-abs(e) / 9.) * (.09 + .22 * beam) + exp(-abs(e) / 34.) * .07 * beam);
   }
   // The top and bottom of the screen.
   if (hz.w > 0.) {
@@ -104,6 +92,8 @@ void main(){
   col.rgb = clamp(col.rgb, 0., col.a) * cut; col.a *= cut;
   col = vec4(col.rgb + lit * (1. - col.rgb * .6), min(1., col.a + max(lit.r, max(lit.g, lit.b))));
   col.rgb = min(col.rgb, col.a);
+  // The round lens has no mass: a plain thin circle, drawn here so it stays on its picture at the screen's edges.
+  if (ring.z > 0.) { float a = .75 * (1. - smoothstep(.4, 1.1, abs(distance(g0, ring.xy) - ring.z) / k)); col = vec4(mix(col.rgb, TEAL, a), mix(col.a, 1., a)); }
   o = col;
 }`;
 
@@ -133,7 +123,7 @@ function weigh(gl, loc, k, rect) {
   mass.gates.forEach(([x, y, w, h, b, o, i], n) => { f4.set([x * k, y * k, w * k, h * k], n * 4); f3.set([Math.min(b, w / 2) * k, o, i], n * 3); });
   mass.rods.forEach(([x0, y0, x1, y1, m, r], n) => { r4.set([x0 * k, y0 * k, x1 * k, y1 * k], n * 4); r2.set([m * k, r * k], n * 2); });
   gl.uniform1i(loc.ng, mass.gates.length); gl.uniform1i(loc.nr, mass.rods.length); gl.uniform4fv(loc.gateA, f4); gl.uniform3fv(loc.gateB, f3); gl.uniform4fv(loc.rodA, r4); gl.uniform2fv(loc.rodB, r2);
-  const g = mass.ring; gl.uniform4f(loc.ring, g ? g[0] * k : 0, g ? g[1] * k : 0, g ? g[2] * k : 0, g && g[3] ? 1 : 0);
+  const g = mass.ring; gl.uniform3f(loc.ring, g ? g[0] * k : 0, g ? g[1] * k : 0, g ? g[2] * k : 0);
   // Both strengths travel in one number: the top's as the fraction, the bottom's as whole hundredths.
   if (rect) { gl.uniform4f(loc.hz, -rect.top * k, (field.V - rect.top) * k, Math.min(.99, field.top) + Math.round(field.bottom * 100), field.H * k); gl.uniform3f(loc.hx, (field.W / 2 - rect.left) * k, field.W / 2 * k, field.way); } else gl.uniform4f(loc.hz, 0, 0, 0, 0);
 }
