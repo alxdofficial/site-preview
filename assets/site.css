@@ -69,7 +69,7 @@ figcaption, .cap { font: 400 var(--cap)/1.5 var(--sans); color: var(--dim); } .m
    Every picture and every block of words keeps the page margin (--m), like the opening frame. Some drawings keep an edge of their own clear
    for their glow; site.js reports it as --in, and the box grows by that much so that what you see starts on the margin. */
 [data-plate] { margin-inline: calc(-1 * var(--in, 0px)); }
-.feature { padding-top: var(--gap); } .feature h2 { font-size: clamp(2.6rem, calc(4.4 * var(--vw)), 7.5rem); letter-spacing: -.034em; margin-left: -.03em; } .feature p { max-width: 34em; } .feature p + p { margin-top: 1em; } .feature .btn { margin: 14px 0 -14px -18px; }
+.feature { padding-top: var(--gap); } .feature h2 { font-size: clamp(2.6rem, calc(4.4 * var(--vw)), 7.5rem); letter-spacing: -.034em; margin-left: -.03em; } .feature p { max-width: 34em; } .feature p + p { margin-top: 1em; } /* A button's whole box, glow included, stays inside the page margins (Alex, 28 Dec): never pull it out so that only its words line up. */ .feature .btn { margin: 14px 0 -14px; }
 .f-rebuild { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(28px, calc(4 * var(--vw)), 96px); padding-left: var(--m); padding-right: var(--m); align-items: end; } .f-rebuild h2 { margin-bottom: .32em; } .f-rebuild > div { padding-bottom: calc(var(--cap) * 1.5 + 12px); }
 .f-rebuild figcaption, .f-cut figcaption { margin-top: 12px; } .photo { aspect-ratio: 16 / 9; } .photo img { width: 100%; height: 100%; object-fit: cover; }
 .f-worn .row { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px; padding: 0 var(--m) clamp(20px, calc(3 * var(--vw)), 56px); align-items: end; } .f-worn [data-plate] { height: clamp(300px, calc(34 * var(--vw)), calc(760px * var(--k))); } .f-worn figure, .f-chase figure { margin: 0 var(--m); } .f-worn figcaption { padding: 14px 0 0; }
@@ -79,15 +79,15 @@ figcaption, .cap { font: 400 var(--cap)/1.5 var(--sans); color: var(--dim); } .m
 
 /* About */
 .about { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; padding: calc(var(--gap) * 1.15) var(--m) 0; align-items: start; } .portrait { grid-column: 1 / 5; aspect-ratio: 4 / 5; margin: 0; } .portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
-.about > .bio { grid-column: 6 / 13; } .about h2 { font-size: clamp(2rem, calc(3.2 * var(--vw)), 5rem); line-height: 1.14; letter-spacing: -.02em; max-width: 17em; } .about .btn { margin-left: -18px; }
+.about > .bio { grid-column: 6 / 13; } .about h2 { font-size: clamp(2rem, calc(3.2 * var(--vw)), 5rem); line-height: 1.14; letter-spacing: -.02em; max-width: 17em; }
 .jobs { list-style: none; padding: 0; margin: clamp(30px, calc(3.2 * var(--vw)), 64px) 0 18px; scroll-margin-top: 120px; } .jobs li { display: grid; grid-template-columns: 8.6em 1fr; gap: 16px; padding: .5em 0; } .jobs .data { line-height: calc(1.55rem); } .jobs li > span + span { color: var(--dim); } .jobs strong { font-weight: 500; color: var(--ink); }
-.end { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 0 clamp(28px, calc(4 * var(--vw)), 96px); align-items: end; padding: calc(var(--gap) * 1.15) var(--m) clamp(28px, calc(3 * var(--vw)), 56px); } .end h2 { font-size: clamp(3rem, calc(9 * var(--vw)), 15rem); letter-spacing: -.04em; line-height: .98; margin-left: -.03em; } .end .links { display: flex; flex-wrap: wrap; margin: 20px 0 0 -18px; }
+.end { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 0 clamp(28px, calc(4 * var(--vw)), 96px); align-items: end; padding: calc(var(--gap) * 1.15) var(--m) clamp(28px, calc(3 * var(--vw)), 56px); } .end h2 { font-size: clamp(3rem, calc(9 * var(--vw)), 15rem); letter-spacing: -.04em; line-height: .98; margin-left: -.03em; } .end .links { display: flex; flex-wrap: wrap; margin: 20px 0 0; }
 
 /* Project page */
 .back { display: none; font: 400 1.35rem/1 var(--serif); letter-spacing: -.02em; text-decoration: none; }
 .open { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; padding: calc(var(--bar) + clamp(24px, 6svh, 90px)) var(--m) 0; align-items: end; } .open h1 { grid-column: 1 / 8; font-size: clamp(3rem, calc(6.4 * var(--vw)), 10.5rem); letter-spacing: -.04em; margin-left: -.03em; } .open .lede { grid-column: 8 / 13; margin: 0 0 .8em; }
 .player { min-height: calc(100svh - var(--bar)); display: flex; flex-direction: column; scroll-margin-top: var(--bar); } .replay { flex: 1 1 auto; min-height: 320px; margin: 0 var(--m); cursor: grab; touch-action: pan-y; } .replay:active { cursor: grabbing; }
-.deck { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 6px var(--m) 0 calc(var(--m) - 18px); } .deck .btn { min-width: 6em; }
+.deck { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 6px var(--m) 0; } .deck .btn { min-width: 6em; }
 input[type=range] { appearance: none; width: 100%; height: 44px; background: none; cursor: pointer; --v: 0%; } input[type=range]::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(var(--read) 0 0) 0 / var(--v) 100% no-repeat var(--line); } input[type=range]::-webkit-slider-thumb { appearance: none; width: 14px; height: 26px; margin-top: -12px; background: var(--ink); border: 0; border-radius: 0; } input[type=range]::-moz-range-track { height: 2px; background: var(--line); } input[type=range]::-moz-range-thumb { width: 14px; height: 26px; border: 0; border-radius: 0; background: var(--ink); }
 .cams { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 12px var(--m) 0; } .cams button { border: 0; padding: 0; background: none; cursor: pointer; overflow: hidden; outline: 2px solid transparent; outline-offset: 3px; } .cams img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; transition: scale .7s var(--ease), opacity .3s; opacity: .78; } .cams button:hover img, .cams [aria-pressed=true] img { opacity: 1; scale: 1.05; } .cams [aria-pressed=true] { outline-color: var(--answer); } .cams button:focus-visible { outline-color: var(--read); }
 .under { padding: 12px var(--m) 20px; font-size: var(--cap); }
@@ -122,7 +122,7 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
   .f-worn .row { display: block; } .f-worn [data-plate] { height: 320px; } .f-cut [data-plate] { aspect-ratio: 1; }
   .f-chase [data-plate] { height: 62svh; } .f-chase .row { display: block; padding-top: 30px; }
   .about { display: block; padding-top: 112px; } .portrait { width: 100%; aspect-ratio: 1; margin-bottom: 34px; } .jobs li { grid-template-columns: 1fr; gap: 0; }
-  .end { display: block; padding: 112px var(--m) 72px; } .end h2 { font-size: 17.6vw; } .end .links .btn { padding: 10px 18px; } .foot { flex-direction: column; gap: 10px; }
+  .end { display: block; padding: 112px var(--m) 72px; } .end h2 { font-size: 17.6vw; } .foot { flex-direction: column; gap: 10px; }
   .open { display: block; padding: 24px var(--m) 0; } .open h1 { font-size: 3.2rem; margin-bottom: 18px; } .player { min-height: 0; } .replay { height: 56svh; flex: none; min-height: 0; } .cams { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(var(--m) - 5px); padding: 12px 5px 6px; } .cams button { flex: 0 0 42%; scroll-snap-align: start; scroll-margin-left: 5px; }
   .how { display: block; padding-top: 88px; } .how div.words { padding: 30px 0 0; } .next { padding-top: 104px; } .next h2 { font-size: 13.4vw; } .foot { padding-bottom: 100px; }
   /* Upright phones only (sideways phones under 761px also match this block). Kept last so these win. */
@@ -142,7 +142,7 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
     .cycle .contents a { display: grid; align-content: center; height: 52px; font-size: clamp(15px, calc((100vw - 104px) / 16.4), 1.2rem); padding: 0; -webkit-tap-highlight-color: transparent; } .cycle .contents b { display: block; line-height: 1.14; text-wrap: balance; } .cycle .contents b::before { content: none; }
     .issue + .f-rebuild { padding-top: 24px; }
     /* The chase caption explains the circle, so on one column it sits under the picture like every other caption. */
-    .f-chase { display: flex; flex-direction: column; } .f-chase .row, .f-chase .row > div { display: contents; } .f-chase figcaption { order: 1; margin: 12px var(--m) 0; } .f-chase h2 { order: 2; margin: 30px var(--m) .34em; } .f-chase .row p { order: 3; margin-left: var(--m); margin-right: var(--m); } .f-chase .btn.more { order: 4; align-self: flex-start; margin-left: calc(var(--m) - 18px); }
+    .f-chase { display: flex; flex-direction: column; } .f-chase .row, .f-chase .row > div { display: contents; } .f-chase figcaption { order: 1; margin: 12px var(--m) 0; } .f-chase h2 { order: 2; margin: 30px var(--m) .34em; } .f-chase .row p { order: 3; margin-left: var(--m); margin-right: var(--m); } .f-chase .btn.more { order: 4; align-self: flex-start; margin-left: var(--m); }
     .portrait { width: 76%; aspect-ratio: 4 / 5; }
   }
 }
@@ -168,7 +168,7 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
   /* Cameras on the left, the scene on the right, the timeline along the bottom; its right end stops short of the thumb bar. */
   html { scroll-padding-top: 0; }
   .player { display: grid; grid-template-columns: clamp(190px, 30%, 300px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 14px; height: 100svh; min-height: 0; margin-top: 14px; }
-  .replay { grid-area: 1 / 2 / 3 / 3; margin: 0 var(--m) 0 0; height: auto; min-height: 0; flex: none; } .deck { grid-area: 3 / 1 / 4 / 3; padding: 2px calc(172px + env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) calc(var(--m) - 18px); }
+  .replay { grid-area: 1 / 2 / 3 / 3; margin: 0 var(--m) 0 0; height: auto; min-height: 0; flex: none; } .deck { grid-area: 3 / 1 / 4 / 3; padding: 2px calc(172px + env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) var(--m); }
   .cams { grid-area: 1 / 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; overflow: visible; scroll-snap-type: none; margin: 0; padding: 16px 0 0 var(--m); } .cams button { flex: none; }
   .under { grid-area: 2 / 1; align-self: start; padding: 14px 0 0 var(--m); }
   .how { display: grid; padding-top: var(--gap); align-items: center; } .how .photo { grid-column: 1 / 8; } .how div.words { grid-column: 8 / 13; padding: 0; } .how h2 { font-size: 1.9rem; }
@@ -181,7 +181,10 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
 
 /* ── Learn more: the halo is already half open at rest, so it reads as the way in. Greyed out when a project has no page yet. ── */
 .btn.more { --g: var(--teal); }
-.btn.more::before { width: calc(96% + 20% * var(--f)); height: calc(70% + 50% * var(--f)); border-radius: calc(50% * (1 - var(--f))); filter: blur(calc(6px - 4px * var(--f) - 2px * var(--press))); opacity: calc(.78 + .22 * var(--f)); }
+/* At rest every glow fills its button and dies out just inside the box, so it starts on the margin and is never cut off in a straight line. */
+main .btn { padding-left: 16px; padding-right: 16px; }
+main .btn::before { width: calc(88% + 28% * var(--f)); height: calc(58% + 62% * var(--f)); filter: blur(calc(5px - 3px * var(--f) - 2px * var(--press))); }
+.btn.more::before { opacity: calc(.82 + .18 * var(--f)); }
 .btn.more[aria-disabled="true"] { color: var(--dim); opacity: .5; pointer-events: none; cursor: default; } .btn.more[aria-disabled="true"]::before { background: radial-gradient(ellipse, rgba(169,173,176,.22), rgba(169,173,176,0) 70%); }
 .feature .btn.more { margin-top: 22px; }
 
