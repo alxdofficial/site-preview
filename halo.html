@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IMU foundation model, Alex Ding (mockup)</title>
+<meta name="description" content="HALO, a motion model that reads any mix of phones and watches, names activities from text and corrects itself after deployment with no parameter updates."><meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="icon" href="assets/icon.svg"><link rel="preload" href="assets/fonts/PlayfairDisplay.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/menu.css">
+</head>
+<body data-page="project" class="brief-page">
+<a class="skip" href="#main">Skip to the project</a>
+<div class="top">
+  <header class="nav">
+    <a class="mark" href="index.html">Alex Ding</a>
+    <nav aria-label="Main"><ul><li><a href="index.html#about" data-menu="about">About</a></li><li><a href="index.html#cv">CV</a></li></ul></nav>
+    <a class="btn commit" href="index.html#write"><span class="label">Email me</span></a>
+  </header>
+</div>
+<main id="main">
+  <header class="open"><a class="mark back" href="index.html">Alex Ding</a><h1>IMU foundation model</h1><p class="meta">HALO · HKUST, 2026 · paper under review</p></header>
+  <figure class="pic"><div data-plate="worn" role="img" aria-label="A walking figure wearing a watch and a phone, their signals over time, and a memory bank whose guesses settle as it fills" style=""><canvas></canvas></div></figure>
+  <section class="brief"><h2 class="tag">Approach</h2><p>Phones and watches can tell what a person is doing, but each device records motion differently, apps keep adding activities, and labels are scarce. HALO is a motion model built for that. Its heterogeneity-aware encoder reads any mix of devices, body placements and sampling rates, then scores what it sees against activity names given at run time. After deployment it keeps new data samples in a memory bank, and Memory Bank Refinement uses them, unlabelled or with a few confirmed examples, to correct its own predictions with no parameter updates.</p></section>
+  <figure class="pic inset"><div data-plate="stairs" role="img" aria-label="Over a thousand data samples from a phone in a pocket, coloured by predicted activity. Walking downstairs starts out labelled as walking upstairs, and each refinement pass moves most of it to the right activity." style="--dh: min(78svh, 50vw); --ph: 108vw;"><canvas></canvas></div></figure>
+  <section class="brief"><h2 class="tag">Result</h2><p>On six datasets it never saw in training, HALO beats the strongest baseline by 5.5 macro-F1 points from activity names alone, by 2.9 with unlabelled data, and by 3.2 to 4.5 with one to 32 labelled samples per activity, never updating a parameter. When eight people wore a smartwatch and a phone, eight confirmed samples per activity raised recognition of four compound tasks absent from training from 14% to 71%. Above, three refinement passes cut a pocket phone’s mistakes from 315 to 92.</p></section>
+  <a class="next" href="video.html"><div class="words"><p class="meta">Next</p><h2>Agentic video editing</h2></div></a>
+</main>
+<footer class="foot"><span class="sig">Alex Ding · 2026</span><p>Pictures are illustrations. The scatter is drawn from the paper’s case study data.</p></footer>
+<script type="module" src="assets/site.js"></script>
+</body>
+</html>

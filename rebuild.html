@@ -6,7 +6,7 @@
 <meta name="description" content="A robot’s workspace rebuilt in 3D from six fixed cameras. Turn it, replay it, or stand where a camera stood."><meta name="robots" content="noindex, nofollow, noarchive">
 <link rel="icon" href="assets/icon.svg"><link rel="preload" href="assets/fonts/PlayfairDisplay.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/menu.css">
 </head>
-<body data-page="project">
+<body data-page="project" class="brief-page">
 <a class="skip" href="#main">Skip to the project</a>
 <div class="top">
   <header class="nav">
@@ -16,7 +16,7 @@
   </header>
 </div>
 <main id="main">
-  <header class="open"><a class="mark back" href="index.html">Alex Ding</a><h1>Multi-view 3D reconstruction</h1><p class="lede">Six fixed cameras filmed a robot moving blocks between boxes. This is the same table, rebuilt in 3D, with the same motion played back inside it.</p></header>
+  <header class="open"><a class="mark back" href="index.html">Alex Ding</a><h1>Multi-view 3D reconstruction</h1><p class="meta">HKUST, 2026 · in progress</p></header>
   <section class="player" aria-label="Replay">
   <div class="replay" data-plate="replay" tabindex="0" role="application" aria-label="3D scene. Drag, or use the arrow keys, to turn it."><canvas></canvas></div>
   <div class="deck"><button class="btn" id="play" type="button"><span class="label">Pause</span></button><input id="time" type="range" min="0" max="1000" value="60" aria-label="Position in the recording"></div>
@@ -31,11 +31,10 @@
   <p class="under meta">Drag the scene to turn it. Choose a photograph to stand where that camera stood.</p>
   </section>
 
-  <section class="how">
-    <div class="photo" data-plate="register" data-cam="cam_037522062165" data-u="0.06" data-at=".5,.72"><img src="assets/cam_037522062165.jpg" width="640" height="360" alt="Photograph of the robot from across the table"><canvas aria-hidden="true"></canvas><div class="lens"></div></div>
-    <div class="words"><h2>The copy lines up with the photograph.</h2><p>Outside the lens is what one camera saw. Inside is the 3D copy, drawn from that camera’s exact position.</p><p>The arm and boxes are separate objects, so the scene can be played back, paused or changed.</p></div>
-  </section>
-  <a class="next" href="index.html#wearable"><div class="words"><p class="meta">Next</p><h2>IMU foundation model</h2></div><div data-plate="worn"><canvas></canvas></div></a>
+  <section class="brief"><h2 class="tag">Approach</h2><p>Six fixed cameras filmed a robot moving a block between boxes. Those videos and the robot’s own joint log become a working simulation. The cameras are located by fitting the robot’s known shape, so no calibration board is needed. Each object is found by name, rebuilt as a solid mesh with a weight guessed from its size, and set on a 3D background made of Gaussian splats. The filmed arm is replaced by its exact model, the recorded motion plays inside the copy, and new motions can be tried.</p></section>
+  <figure class="pic inset"><div class="photo" data-plate="register" data-cam="cam_037522062165" data-u="0.06" data-at=".5,.72"><img src="assets/cam_037522062165.jpg" width="640" height="360" alt="Photograph of the robot from across the table; inside a moving circle, the 3D copy seen from the same camera"><canvas aria-hidden="true"></canvas><div class="lens"></div></div></figure>
+  <section class="brief"><h2 class="tag">Result</h2><p>The whole scene rebuilds in about two and a half minutes on one RTX 4090. While the robot carries the block, the simulated block stays 4 to 5 mm from where the cameras saw the real one, across three separate rebuilds. Once the block is let go, small differences add up to about 20 mm.</p></section>
+  <a class="next" href="halo.html"><div class="words"><p class="meta">Next</p><h2>IMU foundation model</h2></div></a>
 </main>
 <footer class="foot"><span class="sig">Alex Ding · 2026</span><p>Robot recording: RH20T (Fang et al.), cut, resized and rebuilt in 3D. The scene and its pictures are shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p></footer>
 <script type="module" src="assets/site.js"></script>

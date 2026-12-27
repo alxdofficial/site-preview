@@ -7,6 +7,8 @@ import './menu.js';
 
 const root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)').matches, $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const PAINT = { chase, worn, cut };
+// Pictures that only appear on one project page load with it, so a missing file never stops the rest.
+for (const k of ['stairs', 'loop', 'residual']) if (document.querySelector(`[data-plate="${k}"]`)) import(`./${k}.js`).then((m) => { PAINT[k] = m[k]; plates.forEach((p) => { if (p.kind === k) p.dirty = true; }); }).catch((e) => console.warn(k, e.message));
 
 /* ── Colours, read from the stylesheet ── */
 const tint = (n) => getComputedStyle(root).getPropertyValue(n).trim().split(/[ ,]+/).map(Number);
@@ -83,7 +85,7 @@ function frame(ms) {
       if (s.to || s.from) { s.k = Math.min(1, s.k + (still ? 1 : .022)); const q = 1 - (1 - s.k) ** 4; view = blend(s.from ?? free, s.to ?? free, q); if (s.k === 1 && !s.to) s.from = null; } s.view = view;
       p.gl.draw(view, { ink: C.ink.map((v) => v / 255), lens: [0, 0], R: 1, size: .0105, full: 1, feather: 1.0 });
     } else {
-      const c = p.src.getContext('2d'), paint = PAINT[p.kind]; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, p.w, p.h);
+      const paint = PAINT[p.kind]; if (!paint) { p.dirty = true; continue; } const c = p.src.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, p.w, p.h);
       // Pictures without a lens are drawn once, as the model's reading.
       if (!p.ring) paint(c, p.w, p.h, t, true, C, [0, p.w]);
       else { paint(c, p.w, p.h, t, false, C); c.save(); c.beginPath(); band ? c.rect(p.x - RR, 0, RR * 2, p.h) : c.arc(p.x, p.y, R, 0, 7); c.clip(); c.clearRect(0, 0, p.w, p.h);

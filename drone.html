@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion-compensated drone detection, Alex Ding (mockup)</title>
+<meta name="description" content="A detector that removes a moving camera’s own motion so a distant drone stands out against the ground."><meta name="robots" content="noindex, nofollow, noarchive">
+<link rel="icon" href="assets/icon.svg"><link rel="preload" href="assets/fonts/PlayfairDisplay.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="assets/fonts.css"><link rel="stylesheet" href="assets/site.css"><link rel="stylesheet" href="assets/menu.css">
+</head>
+<body data-page="project" class="brief-page">
+<a class="skip" href="#main">Skip to the project</a>
+<div class="top">
+  <header class="nav">
+    <a class="mark" href="index.html">Alex Ding</a>
+    <nav aria-label="Main"><ul><li><a href="index.html#about" data-menu="about">About</a></li><li><a href="index.html#cv">CV</a></li></ul></nav>
+    <a class="btn commit" href="index.html#write"><span class="label">Email me</span></a>
+  </header>
+</div>
+<main id="main">
+  <header class="open"><a class="mark back" href="index.html">Alex Ding</a><h1>Motion-compensated drone detection</h1><p class="meta">Defence Research and Development Canada, 2023 to 2024</p></header>
+  <figure class="pic"><div data-plate="chase" role="img" aria-label="Ground streaming beneath a moving camera, with one small drone moving against it" style=""><canvas></canvas><div class="lens"></div></div></figure>
+  <section class="brief"><h2 class="tag">Approach</h2><p>In the last seconds of an intercept, the hunter drone’s camera moves fast, so the whole picture moves with it, and the target is a few pixels against grass, trees and water. The detector estimates optical flow between consecutive frames and removes the motion that the camera itself explains. Whatever still moves differently from the background, the parallax outliers, goes to a YOLOv5 detector, which then has a cue that colour alone does not carry.</p></section>
+  <figure class="pic inset"><div data-plate="residual" role="img" aria-label="The same frame twice: as the camera saw it, with everything streaming, and with the camera’s motion removed, where only near shrubs and the small drone remain" style="--dh: min(70svh, 42vw); --ph: 144vw;"><canvas></canvas></div></figure>
+  <section class="brief"><h2 class="tag">Result</h2><p>In a test clip over grassland, both motion-aware versions of the detector boxed a small drone that the colour-only version missed in the same frame.</p></section>
+  <a class="next" href="rebuild.html"><div class="words"><p class="meta">Next</p><h2>Multi-view 3D reconstruction</h2></div></a>
+</main>
+<footer class="foot"><span class="sig">Alex Ding · 2026</span><p>The pictures are illustrations, not footage.</p></footer>
+<script type="module" src="assets/site.js"></script>
+</body>
+</html>
