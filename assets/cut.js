@@ -274,6 +274,8 @@ export function cut(c, w, h, t, read, C) {
     y += (ht + gap) * k2;
   }
   c.restore();
-  if (off > 0) { const gr = c.createLinearGradient(0, ly, 0, ly + fs * 3); gr.addColorStop(0, rgba(C.ground, fade)); gr.addColorStop(1, rgba(C.ground, 0)); c.fillStyle = gr; c.fillRect(lx - 4, ly, lw + 8, fs * 3); }
+  // Fade the oldest lines by erasing them, not by painting ground colour over them: an opaque
+  // box on the transparent canvas gets visible edges once the shimmer bends and splits it.
+  if (off > 0) { const gr = c.createLinearGradient(0, ly, 0, ly + fs * 3); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.save(); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out'; c.fillStyle = gr; c.fillRect(lx - 4, ly, lw + 8, fs * 3); c.restore(); }
   c.restore();
 }

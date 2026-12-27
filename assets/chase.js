@@ -220,7 +220,7 @@ export function chase(c, w, h, t, read, C, box, lensAt) {
 const tag = (c, text, x, y, C) => { c.font = '500 11px "JetBrains Mono", monospace'; c.fillStyle = rgba(C.ink, .62); c.textBaseline = 'alphabetic'; c.fillText(text, x, y); c.strokeStyle = rgba(C.ink, .16); c.lineWidth = 1; };
 function side(c, Lay, t, C) {
   const S = Lay.side, V = Lay.view, gap = Math.max(18, Lay.m * 1.1);
-  c.fillStyle = rgba(C.ground, 1); c.fillRect(S.x - Lay.m * .6, S.y - Lay.m * 1.2, S.w + Lay.m * 1.6, S.h + Lay.m * 2.4);
+  c.clearRect(S.x - Lay.m * .6, S.y - Lay.m * 1.2, S.w + Lay.m * 1.6, S.h + Lay.m * 2.4); // clear, not paint: an opaque box shows edges under the shimmer
   let fm, tv, key;
   if (Lay.wide) {
     const fh = Math.min(S.w * V.h / V.w, (S.h - gap) * .5);

@@ -86,6 +86,7 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
   .stage { order: 2; position: relative; inset: auto; flex: 1 1 auto; min-height: 40svh; } .stage [data-plate], .stage [data-plate="rebuild"] { inset: 0 0 44px; } .stage figcaption { left: var(--m); bottom: 6px; text-align: left; }
   .contents { order: 3; align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; padding: 22px var(--m) 40px; } .contents a { font-size: 1.9rem; } .contents .sub { grid-template-rows: 1fr; opacity: 1; color: var(--dim); }
   .cycle .ticks { left: var(--m); top: auto; bottom: 14px; }
+  .feature .btn { justify-self: start; }
 }
 @media (max-width: 1000px) and (min-width: 761px) and (orientation: portrait) {
   .f-rebuild { grid-template-columns: 1fr; padding-left: 0; } .f-rebuild figure { order: -1; } .f-rebuild figcaption { padding-left: var(--m); } .f-rebuild > div { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; padding: 0 var(--m); } .f-rebuild h2 { grid-row: 1 / 4; }
@@ -96,22 +97,51 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
 /* Phones held upright */
 @media (max-width: 760px) {
   .back { display: block; margin-bottom: 9svh; padding: 10px 0; }
-  .issue .who { padding-top: 44px; } .issue h1 { font-size: 18.6vw; } .lede { font-size: 1.16rem; margin-top: .8em; } .stage { min-height: 0; flex: none; height: 44svh; }
+  .issue .who { padding-top: 44px; } .issue h1 { font-size: 18.6vw; } .lede { font-size: 1.16rem; margin-top: .8em; }
   .contents { display: block; padding: 20px var(--m) 0; } .contents a { font-size: 1.45rem; padding: 5px 0; } .contents b { grid-template-columns: 2.1rem 1fr; } .contents .sub { display: none; }
+  /* Upright: name, picture, bars and list fill one screen; the picture takes what is left, and the list ends above the thumb bar. */
+  @media (orientation: portrait) {
+    .issue .who { padding-top: 30px; } .lede { text-wrap: balance; } .stage { flex: 1 1 auto; min-height: 210px; max-height: calc(122vw + 30px); }
+    .stage [data-plate], .stage [data-plate="rebuild"] { inset: 0 0 30px; } .cycle .ticks { bottom: 12px; }
+    .contents { padding: 10px var(--m) calc(82px + env(safe-area-inset-bottom)); } .contents a { font-size: 1.34rem; padding: 4px 0; }
+    .issue + .f-rebuild { padding-top: 24px; } .portrait { text-wrap: balance; }
+  }
   .feature { padding-top: 104px; } .feature h2 { font-size: 2.9rem; margin-bottom: .34em; } .f-rebuild, .f-cut { display: flex; flex-direction: column; align-items: stretch; gap: 30px; padding-left: 0; padding-right: 0; } .f-rebuild figure { order: -1; } .f-rebuild > div, .f-cut > div { padding: 0 var(--m); } .f-rebuild figcaption, .f-cut figcaption { padding: 0 var(--m); }
   .f-worn .row { display: block; } .f-worn [data-plate] { height: 320px; } .f-cut [data-plate] { aspect-ratio: 1; }
-  .f-chase [data-plate] { height: 62svh; } .f-chase .row { display: block; padding-top: 30px; }
-  .about { display: block; padding-top: 112px; } .portrait { width: 100%; aspect-ratio: 1; margin-bottom: 34px; } .jobs li { grid-template-columns: 1fr; gap: 0; }
+  .f-chase [data-plate] { height: 62svh; }
+  /* The chase caption explains the circle, so on one column it sits under the picture like every other caption. */
+  .f-chase { display: flex; flex-direction: column; } .f-chase .row, .f-chase .row > div { display: contents; } .f-chase figcaption { order: 1; margin: 12px var(--m) 0; } .f-chase h2 { order: 2; margin: 30px var(--m) .34em; } .f-chase .row p { order: 3; margin-left: var(--m); margin-right: var(--m); }
+  .about { display: block; padding-top: 112px; } .portrait { width: 76%; aspect-ratio: 4 / 5; margin-bottom: 34px; } .jobs li { grid-template-columns: 1fr; gap: 0; }
   .end { display: block; padding: 112px var(--m) 100px; } .end h2 { font-size: 17.6vw; } .end .links .btn { padding: 10px 18px; } .end small { display: block; margin-top: 56px; padding: 0; }
   .open { display: block; padding: 24px var(--m) 0; } .open h1 { font-size: 3.2rem; margin-bottom: 18px; } .player { min-height: 0; } .replay { height: 56svh; flex: none; min-height: 0; } .cams { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 6px; } .cams button { flex: 0 0 42%; scroll-snap-align: start; scroll-margin-left: var(--m); }
-  .how { display: block; padding-top: 88px; } .how div.words { padding: 30px var(--m) 0; } .next { padding-top: 104px; } .next h2 { font-size: 17.6vw; } .foot { padding-bottom: 100px; }
+  .how { display: block; padding-top: 88px; } .how div.words { padding: 30px var(--m) 0; } .next { padding-top: 104px; } .next h2 { font-size: 13.4vw; } .foot { padding-bottom: 100px; }
 }
 
 /* Phones on their side */
 @media (max-height: 500px) and (orientation: landscape) {
-  :root { --bar: 0px; --gap: 72px; } .back { display: block; } .issue .text { padding: 22px 0 18px max(var(--m), env(safe-area-inset-left)); gap: 14px; } .issue h1 { font-size: 3.3rem; } .lede { font-size: .98rem; line-height: 1.4; margin-top: .5em; } .contents a { font-size: 1.3rem; padding: 1px 0; } .contents .sub { display: none; } .cycle .ticks { top: 6px; }
-  .stage [data-plate] { bottom: 0; } .stage figcaption { display: none; } .feature h2 { font-size: 3rem; } .f-worn [data-plate] { height: 250px; } .f-chase [data-plate] { height: 84svh; max-height: none; min-height: 0; }
-  .open { padding-top: 18px; } .open .back { grid-column: 1 / -1; } .open h1 { font-size: 3.2rem; } .player { min-height: 0; } .replay { height: 88svh; min-height: 0; flex: none; } .end h2, .next h2 { font-size: 4.6rem; } .end { padding-bottom: 84px; } .foot { padding-bottom: 84px; }
+  /* Sideways phones narrower than 761px also match the upright block above, so every two-column layout is restored here. */
+  :root { --bar: 0px; --gap: 72px; --m: max(clamp(20px, 3.4vw, 96px), env(safe-area-inset-left), env(safe-area-inset-right)); } .back { display: block; margin-bottom: 0; }
+  /* Home: name, line and contents on the left, the cycling picture on the right, all in one short screen; the bars sit in a clear band above the picture. */
+  .issue { grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); } .issue .text { padding: 20px 0 18px var(--m); gap: 14px; } .issue .who { padding-top: 0; } .issue h1 { font-size: 3.3rem; } .lede { font-size: .98rem; line-height: 1.4; margin-top: .5em; }
+  .contents { padding: 0; } .contents a { font-size: 1.2rem; padding: 2px 0; } .contents b { grid-template-columns: 2.1rem 1fr; } .contents .sub { display: none; }
+  .stage { inset: 0 0 0 46%; height: auto; min-height: 0; max-height: none; } .stage [data-plate] { inset: 30px 0 0; } .stage [data-plate="rebuild"] { left: -6%; } .cycle .ticks { top: 14px; bottom: auto; left: 0; right: var(--m); } .stage figcaption { display: none; }
+  .feature { padding-top: var(--gap); } .feature h2 { font-size: 2.5rem; margin-bottom: .3em; }
+  .f-rebuild { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; padding: var(--gap) 0 0 var(--m); align-items: center; } .f-rebuild figure { order: 0; } .f-rebuild > div { padding: 0; } .f-rebuild figcaption { padding: 0 var(--m) 0 0; }
+  .f-worn .row { display: grid; } .f-worn [data-plate] { height: min(250px, 72svh); }
+  .f-cut { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px; padding: var(--gap) var(--m) 0 0; align-items: center; } .f-cut > div { padding: 0; } .f-cut [data-plate] { aspect-ratio: auto; height: 84svh; } .f-cut figcaption { padding: 0 0 0 var(--m); }
+  .f-chase { display: block; } .f-chase .row { display: grid; padding-top: 24px; } .f-chase .row > div { display: block; } .f-chase h2, .f-chase figcaption, .f-chase .row p { order: 0; margin-left: 0; margin-right: 0; } .f-chase h2 { margin: 0; } .f-chase figcaption { margin-top: 1.4em; } .f-chase [data-plate] { height: 84svh; max-height: none; min-height: 0; }
+  .about { display: grid; padding-top: var(--gap); } .portrait { width: auto; aspect-ratio: 4 / 5; margin-bottom: 0; } .jobs li { grid-template-columns: 8.6em 1fr; gap: 16px; }
+  .end { display: grid; padding: var(--gap) var(--m) 84px; } .end h2 { font-size: 4.6rem; } .end small { margin-top: 0; padding: 0 0 12px; }
+  /* Project page: title and lede side by side, then the scene with its controls and the six cameras all inside one screen. */
+  .open { display: grid; gap: 0 24px; padding: 14px var(--m) 0; } .open .back { grid-column: 1 / -1; padding: 10px 0; margin-bottom: 6px; } .open h1 { grid-column: 1 / 8; font-size: 3.2rem; margin-bottom: 0; } .open .lede { grid-column: 8 / 13; margin: 0 0 .4em; }
+  /* Cameras on the left, the scene on the right, the timeline along the bottom; its right end stops short of the thumb bar. */
+  html { scroll-padding-top: 0; }
+  .player { display: grid; grid-template-columns: clamp(190px, 30%, 300px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 14px; height: 100svh; min-height: 0; margin-top: 14px; }
+  .replay { grid-area: 1 / 2 / 3 / 3; height: auto; min-height: 0; flex: none; } .deck { grid-area: 3 / 1 / 4 / 3; padding: 2px calc(172px + env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) calc(var(--m) - 18px); }
+  .cams { grid-area: 1 / 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; overflow: visible; scroll-snap-type: none; padding: 16px 0 0 var(--m); } .cams button { flex: none; }
+  .under { grid-area: 2 / 1; align-self: start; padding: 14px 0 0 var(--m); }
+  .how { display: grid; padding-top: var(--gap); align-items: center; } .how .photo { grid-column: 1 / 8; } .how div.words { grid-column: 8 / 13; padding: 0 var(--m) 0 0; } .how h2 { font-size: 1.9rem; }
+  .next { padding-top: var(--gap); } .next h2 { font-size: 3.4rem; } .foot { padding-bottom: 84px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01s !important; transition-delay: 0s !important; } }
 

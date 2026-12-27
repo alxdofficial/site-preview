@@ -33,7 +33,8 @@
 
 /* Phone bar: held in the thumb corner, lit from below, gone while you read down */
 .rail { display: none; position: fixed; right: 10px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 148px; height: 52px; z-index: 40; --plume-rx: 90px; --plume-ry: 140px; transition: translate .36s var(--out), --plume-rx .36s var(--out), --plume-ry .36s var(--out); }
-.rail[data-hidden]:not(:focus-within) { translate: 0 calc(100% + 40px); }
+/* Only keyboard focus keeps it up: a tapped key keeps focus on Android, which would pin the bar over the page. */
+.rail[data-hidden]:not(:has(:focus-visible)) { translate: 0 calc(100% + 40px); }
 .rail[data-open] { --plume-rx: calc(var(--content-w, 150px) * 1.25); --plume-ry: calc(var(--col-h, 360px) + 172px); }
 .rail .shade, .rail .plate { position: absolute; left: -360px; right: -28px; bottom: -200px; pointer-events: none; --hx: 94.8%; --hy: calc(100% - 226px); }
 .rail .plate { z-index: 1; height: 296px; background: var(--ground); transition: height .34s var(--out);
