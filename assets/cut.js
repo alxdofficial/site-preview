@@ -103,6 +103,8 @@ function wallTiles(L) {
   best ??= most;
   let cols = best.n, tw = best.tw, th = best.th, bar = best.bar, pitch = best.pitch, rows = Math.max(1, best.rows);
   if (rows === 1 && pitch - g > wh) { th = Math.max(20, wh - bar - 3); tw = th / .75; cols = Math.max(1, Math.floor((ww + g) / (tw + g))); pitch = th + bar + 3 + g; }
+  // If those rows would leave a gap between them, choose the grid whose frames fill the panel closest to 4:3.
+  { const w0 = (ww - g * (cols - 1)) / cols; if (rows > 1 && (wh + g) / rows - bar - 3 - g > w0 * .9) { let low = 9; for (let k = 4; k <= 14; k++) for (let r = 2; r <= 6; r++) { const t = (ww - g * (k - 1)) / k, b = Math.max(4, Math.round(t * .056)), f = (wh + g) / r - b - 3 - g; if (k * r < 12 || t < minTw || f < t * .6 || f > t * .9) continue; const q = Math.abs(Math.log(f / (t * .75))) + k * r * .01; if (q < low) { low = q; cols = k; rows = r; bar = b; } } } }
   // The shots the session uses must be on the wall; the rest fill in. Then shuffle where they sit.
   const n = cols * rows, need = ['cannon', 'selenites', 'king', 'caves', 'send-off', 'moon-face', 'assembly', 'workshop', 'landing', 'fall'].map((q) => ID[q]);
   const pick = [...need, ...NAMES.map((_, i) => i).filter((i) => !need.includes(i)).sort((a, b) => rnd(a, 21) - rnd(b, 21))];

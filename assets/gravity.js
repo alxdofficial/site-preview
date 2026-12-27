@@ -112,7 +112,7 @@ function measure() {
   }
   for (const a of all) {
     // The point that stays put: nearer to the side of the screen a thing already sits on. Things side by side keep out of each other's way, and words stay on the screen.
-    const w = a.R - a.L, free = W - w; let ax = free < 24 ? (a.L + a.R) / 2 : Math.min(a.R, Math.max(a.L, a.L * W / free)), l = a.text ? W * .012 : -Infinity, r = a.text ? W * .988 : Infinity, fit = 1;
+    const w = a.R - a.L, free = W - w; let ax = free < 24 ? (a.L + a.R) / 2 : Math.min(a.R, Math.max(a.L, a.L * W / free)), l = W * .012, r = W * .988, fit = 1;
     for (const o of all) if (o !== a && Math.min(a.b, o.b) - Math.max(a.t, o.t) > 2) { if (o.R <= a.L + 1) l = Math.max(l, a.L - (a.L - o.R) * .42); else if (o.L >= a.R - 1) r = Math.min(r, a.R + (o.L - a.R) * .42); }
     if (isFinite(l) || isFinite(r)) {
       const A = SPREAD, gl = Math.max(0, a.L - l), gr = Math.max(0, r - a.R); if (gl + gr < w * A) fit = Math.max(0, (gl + gr) / (w * A));

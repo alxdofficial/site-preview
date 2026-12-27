@@ -1,7 +1,7 @@
 // Fills the panels and the phone bar, and runs both. Behaviour follows the two Unify menu files.
 const home = document.body.dataset.page === 'home', at = (h) => (home ? '' : 'index.html') + h, top = document.querySelector('.top'), nav = top.querySelector('.nav');
 const OUT = [['GitHub', 'https://github.com/alxdofficial'], ['LinkedIn', 'https://www.linkedin.com/in/alexdingzihan']];
-const list = (a) => `<ul>${a.map(([t, h]) => `<li><a href="${h}">${t}</a></li>`).join('')}</ul>`;
+const list = (a) => `<ul>${a.map(([t, h]) => `<li><a href="${h}"${/^https?:/.test(h) ? ' target="_blank" rel="noopener"' : ''}>${t}</a></li>`).join('')}</ul>`;
 const col = (cls, title, body) => `<div class="${cls}"><div class="eyebrow">${title}</div>${body}</div>`;
 const PANELS = {
   about: col('lead', 'About', list([['About me', at('#about')], ['Write to me', at('#write')]])) + col('', 'Elsewhere', list(OUT)) + col('', 'Now', `<p>PhD student in computer science at HKUST. Based in Hong Kong + Vancouver.</p><a class="cta" href="${at('#cv')}">Read the CV</a>`),

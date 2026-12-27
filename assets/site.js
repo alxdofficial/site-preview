@@ -32,20 +32,38 @@ $$('.btn').forEach((b) => {
   b.addEventListener('pointermove', (e) => { const r = b.getBoundingClientRect(); tx = (e.clientX - r.left) / r.width * 100; ty = (e.clientY - r.top) / r.height * 100; kick(); });
 });
 
+/* ── The email button copies the address. Without scripts, or if copying is refused, it opens a new message instead. ── */
+$$('[data-copy]').forEach((b) => {
+  let timer = 0; const said = b.parentElement.querySelector('.said');
+  b.addEventListener('click', async (e) => {
+    e.preventDefault();
+    try { await navigator.clipboard.writeText(b.dataset.copy); } catch { location.href = b.href; return; }
+    b.setAttribute('data-copied', ''); if (said) said.textContent = 'Email address copied';
+    clearTimeout(timer); timer = setTimeout(() => { b.removeAttribute('data-copied'); if (said) said.textContent = ''; }, 2400);
+  });
+});
+
 /* ── Plates: one clock, one lens per picture ── */
 const plates = $$('[data-plate]').map((el, i) => { const cv = el.querySelector('canvas'); cv.remove(); const deep = el.closest('.stage'); return { el, i, C: deep ? { ...C, ground: tint('--deep-rgb') } : C, kind: el.dataset.plate, cv, src: document.createElement('canvas'), out: strip(el), ring: el.querySelector('.lens'), area: el.closest('[data-lens-area]') ?? el, x: 0, y: 0, tx: null, ty: null, seen: false, close: false, dirty: true, last: 0 }; });
 const of = (el) => plates.find((p) => p.el === el);
 const io = new IntersectionObserver((es) => es.forEach((e) => { of(e.target).seen = e.isIntersecting; }), { rootMargin: '200px' });
 const ahead = new IntersectionObserver((es) => es.forEach((e) => { const p = of(e.target); p.close = e.isIntersecting && p.el.dataset.off !== '1'; if (p.close) call(p); }), { rootMargin: thrifty ? '100px' : '900px' });
 function call(p) { need(p.kind).then(() => { if (D3 && SCENES.includes(p.kind)) scene3d(p); }); }
-function fit(p) {
-  const r = p.el.getBoundingClientRect(), d = Math.min(devicePixelRatio, pace.now.cap); if (!r.width || !r.height) return; p.w = r.width; p.h = r.height; p.d = d; const W = Math.round(p.w * d), H = Math.round(p.h * d);
-  for (const c of [p.cv, p.src]) if (c.width !== W || c.height !== H) { c.width = W; c.height = H; p.done = 0; } cutUp(p.out, p.w, p.h, d); p.dirty = true; pardon(400);
+// The edge each drawing keeps clear of its own box (same sums as in its file). Reported to the page as --in, so what it draws lands on the page margin.
+const hold = (v, a, b) => Math.min(b, Math.max(a, v)), EDGE = { worn: (s) => hold(s * .055, 14, 44), stairs: (s) => hold(s * .055, 16, 44), cut: (s) => hold(s * .045, 12, 28), loop: (s, w, h) => (w >= 640 && w / h >= 1.2 ? hold(s * .042, 16, 30) : hold(s * .036, 13, 26)) };
+function edge(p) {
+  const f = EDGE[p.kind]; if (!f || p.el.closest('.stage')) return;
+  for (let i = 0; i < 3; i++) { const w = p.el.clientWidth, h = p.el.clientHeight, room = p.el.parentElement.getBoundingClientRect().left; if (!w || !h) return; p.el.style.setProperty('--in', Math.round(Math.min(f(Math.min(w, h) / p.k, w / p.k, h / p.k) * p.k, Math.max(0, room))) + 'px'); }
 }
-const ro = new ResizeObserver((es) => es.forEach((e) => { const p = of(e.target), r = e.contentRect; if (Math.abs(r.width - p.w) > .5 || Math.abs(r.height - p.h) > .5) fit(p); }));
+// Drawings are laid out in their own units, p.k screen pixels each: 1 on laptops and phones, more on big monitors (--k), so their words and lines keep pace with the page.
+function fit(p) { p.k = parseFloat(getComputedStyle(root).getPropertyValue('--k')) || 1; edge(p);
+  const r = p.el.getBoundingClientRect(), d = Math.min(devicePixelRatio, pace.now.cap); if (!r.width || !r.height) return; p.w = r.width / p.k; p.h = r.height / p.k; p.d = d * p.k; const W = Math.round(r.width * d), H = Math.round(r.height * d);
+  for (const c of [p.cv, p.src]) if (c.width !== W || c.height !== H) { c.width = W; c.height = H; p.done = 0; } cutUp(p.out, r.width, r.height, d); p.dirty = true; pardon(400);
+}
+const ro = new ResizeObserver((es) => es.forEach((e) => { const p = of(e.target), r = e.contentRect; if (Math.abs(r.width - p.w * p.k) > .5 || Math.abs(r.height - p.h * p.k) > .5) fit(p); }));
 plates.forEach((p) => {
   fit(p); io.observe(p.el); ahead.observe(p.el); ro.observe(p.el);
-  p.area.addEventListener('pointermove', (e) => { const r = p.el.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top, over = x > p.w * (p.kind === 'rebuild' && p.w > 700 ? .1 : 0) && x < p.w && y > 0 && y < p.h; p.tx = over ? x : null; p.ty = y; });
+  p.area.addEventListener('pointermove', (e) => { const r = p.el.getBoundingClientRect(); const x = (e.clientX - r.left) / p.k, y = (e.clientY - r.top) / p.k, over = x > p.w * (p.kind === 'rebuild' && p.w > 700 ? .1 : 0) && x < p.w && y > 0 && y < p.h; p.tx = over ? x : null; p.ty = y; });
   for (const n of ['pointerleave', 'pointercancel']) p.area.addEventListener(n, () => { p.tx = null; });
   const im = p.el.querySelector('img:not(.poster img)'); im?.addEventListener('load', () => { p.dirty = true; });
 });
@@ -101,7 +119,7 @@ function frame(ms) {
     // The whole ring always stays inside its picture, so an edge never cuts it.
     const gx = keep(p.tx ?? ix, V.x + RR + 1, V.x + V.w - RR - 1), gy = keep(p.tx == null ? iy : p.ty, V.y + R + 1, V.y + V.h - R - 1);
     const e = p.x || p.y ? 1 - (1 - (p.tx == null ? .035 : .16)) ** beats : 1; p.x += (gx - p.x) * e; p.y += (gy - p.y) * e;
-    if (p.ring) { p.ring.style.transform = band ? `translate(${p.x - RR}px,0)` : `translate(${p.x - R}px,${p.y - R}px)`; p.ring.style.width = RR * 2 + 'px'; p.ring.style.height = band ? '100%' : R * 2 + 'px'; }
+    if (p.ring) { p.ring.style.transform = band ? `translate(${(p.x - RR) * p.k}px,0)` : `translate(${(p.x - R) * p.k}px,${(p.y - R) * p.k}px)`; p.ring.style.width = RR * 2 * p.k + 'px'; p.ring.style.height = band ? '100%' : R * 2 * p.k + 'px'; }
     const d = p.d;
     if (p.kind === 'rebuild') {
       if (!p.gl) continue; const tall = p.w < 700; p.gl.most = lv.points; D3.refine(lv.points);
