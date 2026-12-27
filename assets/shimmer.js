@@ -21,7 +21,10 @@ void main(){
   vec2 d = warp * (1.1 + 3.2 * band) * k * amt / res;
   vec2 ca = normalize(warp + 1e-4) * (.45 + 1.1 * band) * k * amt / res;
   vec4 s0 = texture(tex, uv + d), sr = texture(tex, uv + d + ca), sb = texture(tex, uv + d - ca);
-  vec4 col = vec4(sr.r, s0.g, sb.b, max(s0.a, max(sr.a, sb.a)));
+  // Split colour only where the three samples cover the same thing. At the edge of a box that sits on
+  // the see-through canvas, one sample lands outside it, which drew a bright coloured line round the box.
+  float edge = clamp((abs(sr.a - s0.a) + abs(sb.a - s0.a)) * 4., 0., 1.);
+  vec4 col = mix(vec4(sr.r, s0.g, sb.b, s0.a), s0, edge);
   float lum = dot(col.rgb, vec3(.3, .59, .11));
   float film = fbm(q * 1.6 + warp * 2.4 + vec2(-ft * 1.4, ft));
   vec3 iri = mix(vec3(.5), .5 + .5 * cos(6.2832 * (film * 1.7 + vec3(0., .33, .67) + t * .025)), .42);

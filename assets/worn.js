@@ -41,8 +41,8 @@ const DEPS = [
     devs: [{ kind: 'watch', at: 'wrist', name: 'Watch · right wrist', nm: 'Watch', hz: 50, ch: 6 }, { kind: 'phone', at: 'thigh', name: 'Phone · right pocket', nm: 'Phone', hz: 100, ch: 6 }], cen: [[.25, .3], [.7, .27], [.28, .74], [.74, .72]] },
   { ctx: 'Watch, right wrist · accelerometer only', short: 'Watch · accelerometer only', acts: ['stirring a pot', 'brushing teeth', 'typing', 'washing dishes'], wrong: [.75, .7, .6, .72], conf: [1, 3, 0, 1],
     devs: [{ kind: 'watch', at: 'wrist', name: 'Watch · right wrist', nm: 'Watch', hz: 20, ch: 3 }], cen: [[.3, .28], [.74, .34], [.24, .72], [.7, .74]] },
-  { ctx: 'Sensor on the right ankle · phone in a bag', short: 'Ankle sensor · phone in bag', acts: ['cycling', 'jumping', 'lying down', 'standing'], wrong: [.7, .6, .5, .65], conf: [1, 3, 3, 1],
-    devs: [{ kind: 'ankle', at: 'ankle', name: 'Sensor · right ankle', nm: 'Ankle', hz: 25, ch: 6 }, { kind: 'bag', at: 'bag', name: 'Phone · in a bag', nm: 'Phone', hz: 50, ch: 6 }], cen: [[.27, .32], [.72, .26], [.3, .76], [.74, .68]] },
+  { ctx: 'Sensor on the right ankle · phone, right pocket', short: 'Ankle sensor · phone in pocket', acts: ['cycling', 'jumping', 'lying down', 'standing'], wrong: [.7, .6, .5, .65], conf: [1, 3, 3, 1],
+    devs: [{ kind: 'ankle', at: 'ankle', name: 'Sensor · right ankle', nm: 'Ankle', hz: 25, ch: 6 }, { kind: 'phone', at: 'thigh', name: 'Phone · right pocket', nm: 'Phone', hz: 50, ch: 6 }], cen: [[.27, .32], [.72, .26], [.3, .76], [.74, .68]] },
 ];
 const DL = 20, SEG = [0, 4.6, 8.4, 12.2, 16, DL], ORDER = [0, 1, 2, 3, 0], XF = .8, NOW = 1;
 const W0 = .7, STEP = .34, PASSES = [3.0, 6.6, 10.4, 14.2, 17.6], PT = [.6, .85, 1, 1, 1], SW = 1.15;
