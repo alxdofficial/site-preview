@@ -55,9 +55,12 @@ const owner = new WeakMap(), half = (key, rootMargin) => new IntersectionObserve
   const o = owner.get(e.target); if (!o) return; o[key] = e.isIntersecting;
   if (o.up && o.down) { if (!o.run) attach(o, o.low ?? true); } else if (o.up || o.down) { if (!o.run || o.low !== o.down) attach(o, o.down); } else detach(o);
 }), { rootMargin });
-const upper = can && half('up', '70% 0px -50% 0px'), lower = can && half('down', '-50% 0px 70% 0px');
-const watch = (o) => { if (owner.get(o.el) === o) return; owner.set(o.el, o); upper.observe(o.el); lower.observe(o.el); };
-const unwatch = (o) => { detach(o); owner.delete(o.el); if (can) { upper.unobserve(o.el); lower.unobserve(o.el); } };
+// Safari on iPhone floats its bar over the page, which carries on beneath it to the end of the glass. Squashing things where Safari says the
+// screen ends opened a gap above the bar, so there the foot of the page simply runs on (Alex, 28 Dec). Chrome there has a solid bar.
+export const under = /iPhone|iPod/.test(navigator.userAgent) && !/CriOS/.test(navigator.userAgent);
+const upper = can && half('up', '70% 0px -50% 0px'), lower = can && !under && half('down', '-50% 0px 70% 0px');
+const watch = (o) => { if (owner.get(o.el) === o) return; owner.set(o.el, o); upper.observe(o.el); if (lower) lower.observe(o.el); };
+const unwatch = (o) => { detach(o); owner.delete(o.el); if (upper) upper.unobserve(o.el); if (lower) lower.unobserve(o.el); };
 
 /* Pictures are shown as a stack of bands. `strip` keeps them; `fill` copies a finished picture into the ones on screen. */
 const strips = [];

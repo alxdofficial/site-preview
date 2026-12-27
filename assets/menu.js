@@ -1,3 +1,4 @@
+import { under } from './gravity.js';
 // Fills the panels and the phone bar, and runs both. Behaviour follows the two Unify menu files.
 const home = document.body.dataset.page === 'home', at = (h) => (home ? '' : 'index.html') + h, top = document.querySelector('.top'), nav = top.querySelector('.nav');
 const OUT = [['GitHub', 'https://github.com/alxdofficial'], ['LinkedIn', 'https://www.linkedin.com/in/alexdingzihan']];
@@ -40,9 +41,8 @@ mega.addEventListener('focusout', (e) => { if (e.relatedTarget && !mega.contains
 const I = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const ICON = { mail: '<path d="M3 5h18v14H3z"/><path d="m3 6 9 7 9-7"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>', page: '<path d="M6 3h9l4 4v14H6z"/><path d="M10 12h5M10 16h5"/>' };
 // Safari on iPhone lets the page show through under its floating bar; Chrome there does not (see .ledge in menu.css).
-const under = /iPhone|iPod/.test(navigator.userAgent) && !/CriOS/.test(navigator.userAgent);
 const ROWS = [['user', 'About', at('#about')], ['page', 'CV', 'alex-ding-cv.pdf'], ['mail', 'Email me', at('#write')]];
-top.insertAdjacentHTML('beforeend', `${under ? '<div class="sink" aria-hidden="true"></div><div class="ledge" aria-hidden="true"></div>' : ''}<nav class="rail" aria-label="Main, phone"><div class="plate"></div><div class="shade"></div><div class="veil"></div><ul class="column" id="column">${ROWS.map(([i, t, h]) => `<li><a href="${h}"${/pdf$/.test(h) ? ' target="_blank" rel="noopener"' : ''}>${I(ICON[i])}<span>${t}</span></a></li>`).join('')}</ul><div class="keys"><button type="button" aria-label="Menu" aria-expanded="false" aria-controls="column"><span class="burger"><i></i><i></i><i></i></span></button></div></nav>`);
+top.insertAdjacentHTML('beforeend', `<nav class="rail" aria-label="Main, phone"><div class="plate"></div><div class="shade"></div><div class="veil"></div><ul class="column" id="column">${ROWS.map(([i, t, h]) => `<li><a href="${h}"${/pdf$/.test(h) ? ' target="_blank" rel="noopener"' : ''}>${I(ICON[i])}<span>${t}</span></a></li>`).join('')}</ul><div class="keys"><button type="button" aria-label="Menu" aria-expanded="false" aria-controls="column"><span class="burger"><i></i><i></i><i></i></span></button></div></nav>${under ? '<div class="sink" aria-hidden="true"></div><div class="ledge" aria-hidden="true"></div>' : ''}`);
 const rail = top.querySelector('.rail'), burger = rail.querySelector('button'), column = rail.querySelector('.column');
 function tap(on) {
   if (on) {
