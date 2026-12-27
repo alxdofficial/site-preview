@@ -1,84 +1,98 @@
-// Real reconstruction drawn as points. Outside the lens: raw samples. Inside: full colour and size.
+import { grade, category } from './palette.js';
+// Static ellipsoids from block_box_to_box.spz. The articulated parts carry fitted surface splats.
+// The screen covariance is J R diag(s²) R' J' with J the local perspective projection.
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const VS = `#version 300 es
 precision highp float;
-layout(location=0) in vec3 p; layout(location=1) in vec3 c; layout(location=2) in float b; layout(location=3) in vec3 n;
-uniform mat4 M[16]; uniform vec3 X, Y, Z, T, ink, mid; uniform vec2 res, lens, shift;
-uniform float f, R, size, feather, full, grain, build; uniform vec3 camP[6], camC[6];
-out vec3 v; out float a; out float soft; out float shp; out vec2 dir; out float asp;
-float h(int i){ uint n = uint(i) * 747796405u + 2891336453u; n = ((n >> ((n >> 28) + 4u)) ^ n) * 277803737u; return float((n >> 22) ^ n) / 4294967295.0; }
-vec2 P(vec3 w){ vec3 q = w - T; float z = max(dot(q, Z), .05); return vec2(dot(q, X), -dot(q, Y)) * f * res.y / z; }
-vec3 hue(float x){ vec3 k = clamp(abs(mod(x * 6. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.); return mix(vec3(1.), k, .5) * .86; }
+layout(location=0) in vec3 p;
+layout(location=1) in vec3 c;
+layout(location=2) in float b;
+layout(location=3) in vec3 scale;
+layout(location=4) in vec3 quat;
+layout(location=5) in float opacity;
+uniform mat4 M[16]; uniform vec3 X,Y,Z,T,mid;
+uniform vec2 res,lens; uniform float f,R,full,feather,build,lod;
+uniform vec3 camP[6],camC[6],segments[15];
+out vec4 rgba; out vec3 conic;
+float h(int i){uint n=uint(i)*747796405u+2891336453u;n=((n>>((n>>28u)+4u))^n)*277803737u;return float((n>>22u)^n)/4294967295.;}
+vec3 rotateQ(vec4 q,vec3 d){return d+2.*cross(q.xyz,cross(q.xyz,d)+q.w*d);}
 void main(){
-  mat4 B = M[int(b + .5)]; vec3 w = (B * vec4(p, 1.)).xyz, surf = w;
-  float r = h(gl_VertexID), r2 = h(gl_VertexID * 7 + 3), r3 = h(gl_VertexID * 13 + 5), ang = h(gl_VertexID * 11 + 9) * 6.2832;
-  bool still = b > 14.5;
-  // The build, in four stages: (1) each camera sprays Gaussians along its rays; (2) each object's Gaussians take
-  // their segment's colour; (3) they snap into a voxel grid; (4) a scan rises through the grid and every voxel
-  // regresses onto the object's mesh surface.
-  int ci = int(r2 * 5.999); float fly = 0., loose = 0., seg = 0., vox = 0., reg = 1., scan = 0.;
-  dir = vec2(cos(ang), sin(ang)); asp = 1.; shp = 0.;
-  if (build < 90.) {
-    float t0 = still ? r3 * 1.7 : .35 + r3 * 1.5, k = clamp((build - t0) / .55, 0., 1.);
-    if (k <= 0. || r < clamp((build - 19.) / 1.3, 0., 1.)) { gl_Position = vec4(2., 2., 2., 1.); return; }
-    float e = 1. - pow(1. - k, 2.2); fly = 1. - e;
-    vec3 from = camP[ci]; w = mix(from, w, e);
-    vec2 sd = P(surf) - P(from); if (dot(sd, sd) > 1.) dir = normalize(sd * vec2(1., -1.)); asp = 1. + 3.2 * fly;
-    if (!still) {
-      seg = smoothstep(2.3, 2.9, build); vox = smoothstep(3.4, 4.1, build);
-      float tr = 4.5 + clamp((surf.z + .05) / .85, 0., 1.) * 1.9; reg = smoothstep(tr, tr + .3, build); scan = exp(-pow((build - tr - .12) * 7., 2.));
-      loose = (1. - vox) * (1. - fly);
-      vec3 j = vec3(h(gl_VertexID * 3 + 1), h(gl_VertexID * 5 + 2), r3) - .5;
-      vec3 gp = w + j * .055 * (1. - fly);                                   // a loose Gaussian near the surface
-      vec3 vp = (B * vec4((floor(p / 480.) + .5) * 480., 1.)).xyz;           // its voxel: 3 cm cells in the object's own frame
-      w = mix(mix(gp, vp, vox), surf, reg);
-      if (loose > .01) asp = mix(asp, 2.2, loose);
-      shp = vox * (1. - reg);
+  gl_Position=vec4(2,2,2,1);gl_PointSize=1.;
+  int id=int(b+.5);bool env=id==15;
+  mat4 B=M[id]; vec3 w=(B*vec4(p,1)).xyz;
+  float hash=h(gl_VertexID),fly=0.,seg=0.,scan=0.;
+  float edge=env && feather>0.?1.-smoothstep(.35*feather,.83*feather,length((w.xy-mid.xy)*vec2(1.,1.08))):1.;
+  if(edge<.008)return;
+  int ci=int(h(gl_VertexID*7+3)*5.999);
+  if(build<6.8){
+    float t0=.112*float(ci)+hash*1.08+(env?0.:.24+.24*clamp(w.z,0.,1.));
+    if(build<t0)return;
+    fly=1.-smoothstep(t0,t0+.57,build);
+    if(!env){
+      float tr=4.25+clamp((w.z+.05)/.85,0.,1.)*1.85;
+      float recovered=smoothstep(tr,tr+.42,build);
+      seg=smoothstep(2.18,2.85,build)*(1.-recovered);
+      scan=exp(-pow(abs(build-tr-.21)*7.,2.));
+      // Keep the quantisation step, showing the same elliptical kernels at voxel centres.
+      vec3 grid=(B*vec4((floor(p/400.)+.5)*400.,1.)).xyz;
+      w=mix(w,grid,smoothstep(3.32,4.06,build)*(1.-recovered)*.68);
     }
+    w=mix(w,camP[ci],fly);
   }
-  vec3 q = w - T; float z = dot(q, Z);
-  if (z < .05) { gl_Position = vec4(2., 2., 2., 1.); return; }
-  vec2 s = vec2(dot(q, X), -dot(q, Y)) * 2. * f / z; s.x *= res.y / res.x; s += shift;
-  gl_Position = vec4(s * z, (1. - .1 / z) * z, z);
-  float d = length((w.xy - mid.xy) * vec2(1., 1.1));
-  vec2 px = (s * .5 + .5) * res;
-  float m = max(full, 1. - smoothstep(R * .7, R, distance(px, lens)));
-  bool gone = (feather > 0. && still && r < smoothstep(feather * .5, feather, d)) || (still && r > mix(grain, 1., m));
-  if (gone) { gl_Position = vec4(2., 2., 2., 1.); return; }
-  vec3 k = c;
-  if (!still) { vec3 N = normalize(mat3(B) * n), E = normalize(T - w); if (dot(N, E) < 0.) N = -N;
-    float up = dot(N, normalize(vec3(-.35, -.5, .8))) * .5 + .5, edge = pow(1. - dot(N, E), 2.); k = c * mix(vec3(.34, .39, .43), vec3(1.0, .99, .96), up * up * 1.05) * (1. - .28 * edge); }
-  float l = dot(k, vec3(.3, .59, .11));
-  v = mix(mix(mix(ink, vec3(l), still ? .5 : .82), k, .3), k, m);
-  vec3 sc = hue(fract(b * .618 + .07));
-  v = mix(v, camC[ci], fly * .8);                                           // in flight: its camera's colour
-  if (!still) { v = mix(v, mix(c, camC[ci], .3), loose * .6); v = mix(v, sc, seg * (1. - reg)); v = mix(v, vec3(1.), scan * .7); }
-  a = 1. - .5 * loose; soft = max(fly, loose);
-  // Settled: each sample is a flat Gaussian lying on the surface. It shows as an ellipse squashed along
-  // the surface normal, large enough that neighbours overlap into one smooth skin.
-  float lie = (1. - soft) * (1. - shp);
-  if (lie > .01) {
-    vec3 N = normalize(mat3(B) * n), E = normalize(T - w); float ne = abs(dot(N, E));
-    vec2 nd = (P(w + N * .02) - P(w)) * vec2(1., -1.);
-    if (dot(nd, nd) > 1e-6) { vec2 tn = normalize(vec2(-nd.y, nd.x)); dir = normalize(mix(dir, tn, lie)); asp = mix(asp, 1. / max(ne, .32), lie); }
+  vec3 d=w-T;float z=dot(d,Z);if(z<.13)return;
+  vec2 uv=vec2(dot(d,X),dot(d,Y))/z;
+  float focal=f*res.y;
+  vec2 px=.5*res+focal*uv*vec2(1,-1);
+  float focus=max(full,1.-smoothstep(.80*R,R,distance(px,lens)));
+  vec3 vq=quat*2.-1.;vec4 q=normalize(vec4(vq,sqrt(max(0.,1.-dot(vq,vq)))));
+  mat3 basis=mat3(B)*16000.;
+  vec3 N=basis*rotateQ(q,vec3(0,0,1));
+  vec3 col=c;
+  if(!env){
+    vec3 V=normalize(-d);
+    if(dot(N,V)<0.)N=-N;
+    float nd=max(0.,dot(N,normalize(vec3(-.36,-.5,.81))));
+    float rim=pow(1.-clamp(dot(N,V),0.,1.),3.);
+    col=c*mix(vec3(.47,.52,.57),vec3(1.07,1.04,1.),nd)+vec3(.042,.071,.068)*rim;
+    col=mix(col,segments[min(id,14)]*(.62+.45*nd),seg*.90);
+    col=mix(col,vec3(.78,1.,.95),scan*.67);
   }
-  float base = size * f * res.y / z * mix(.62, still ? 1.3 : 1., m) * mix(1., still ? mix(1.15, 2.3, m) : 2.1, lie);
-  float g = base * mix(1., 1.7 + 1.4 * loose, soft), cell = .03 * f * res.y / z * 1.04;
-  gl_PointSize = clamp(mix(g, cell, shp), 1., 72.);
+  float l=dot(col,vec3(.30,.59,.11));
+  col=mix(mix(vec3(l),col,.62+.38*seg),col,focus);
+  col=mix(col,camC[ci],fly*.85);
+  // Broader, individually legible lobes outside the reading lens.
+  vec3 sigma=exp(scale/16.-10.);
+  float sparse=1.-focus;
+  sigma*=mix(lod,1.,env?1.:0.)*(env?1.:.74);
+  float seed=h(gl_VertexID*5+83);
+  if(env) sigma*=mix(1.,.60,sparse);
+  else sigma*=mix(vec3(1.),vec3(1.8,.84,1.),sparse);
+  float field=env?mix(.10,1.35,smoothstep(.55,.78,seed)):mix(.035,1.18,smoothstep(.70,.74,seed));
+  if(env)edge*=1.-.9*smoothstep(.52,.96,length(w.xy-mid.xy));
+  sigma*=1.-fly*.64;
+  vec3 U=basis*rotateQ(q,vec3(sigma.x,0,0)), V=basis*rotateQ(q,vec3(0,sigma.y,0)), W=N*sigma.z;
+  vec3 dx=(X-Z*uv.x)*(focal/z),dy=(Y-Z*uv.y)*(focal/z);
+  vec3 j=vec3(dot(dx,U),dot(dx,V),dot(dx,W)),k=vec3(dot(dy,U),dot(dy,V),dot(dy,W));
+  float xx=dot(j,j)+.23, yy=dot(k,k)+.23, xy=dot(j,k);
+  float alpha=opacity*edge*(1.-fly*.87);
+  alpha=min(.99,alpha*mix(1.,field,sparse));
+  if(alpha<.008)return;
+  float diameter=min(164.,ceil(5.8*sqrt(max(xx,yy))));
+  conic=vec3(yy,-2.*xy,xx)*(.5*diameter*diameter/max(.0001,xx*yy-xy*xy));
+  rgba=vec4(col,alpha);
+  gl_Position=vec4(px/res*2.-1.,0.,1.);
+  gl_PointSize=diameter;
 }`;
-const FS = `#version 300 es
-precision mediump float; in vec3 v; in float a; in float soft; in float shp; in vec2 dir; in float asp; out vec4 o;
+const FS=`#version 300 es
+precision highp float;
+in vec4 rgba; in vec3 conic; out vec4 o;
 void main(){
-  vec2 q = gl_PointCoord - .5; q.y = -q.y;
-  if (shp > .5) { vec2 aq = abs(q); float e = max(aq.x, aq.y); o = vec4(v * (e > .41 ? .45 : 1.), 1.); gl_FragDepth = gl_FragCoord.z; return; }  // a voxel with a dark edge: the grid shows
-  vec2 u = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x)));
-  float d = (u.x * u.x + u.y * u.y * asp * asp) * 4.; if (d > 1.) discard;
-  // A Gaussian falloff. Its fainter rim is pushed slightly back in depth, so a neighbour's bright core always
-  // wins over it: overlapping splats merge into one smooth surface, soft only at the outline.
-  float g = a * exp(-d * mix(2.2, 3.2, soft)); if (g < .03) discard; o = vec4(v * g, g);
-  gl_FragDepth = gl_FragCoord.z + (1. - g) * .0006;
+  vec2 q=gl_PointCoord-.5;
+  float r=dot(conic,vec3(q.x*q.x,q.x*q.y,q.y*q.y));
+  if(r>4.18)discard;
+  float a=rgba.a*exp(-r);
+  o=vec4(rgba.rgb*a,a);
 }`;
-
 const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
 const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
@@ -91,31 +105,22 @@ export function orbit(at, dist, az, el, f) {
 export function fromPhoto(c) { const m = c.c2w, k = (j) => [m[0][j], m[1][j], m[2][j]]; return { X: k(0), Y: k(1), Z: k(2), T: k(3), f: c.f / 360 }; }
 export function blend(a, b, t) { const Z = unit(mix(a.Z, b.Z, t)); let X = mix(a.X, b.X, t); X = unit(sub(X, Z.map((v) => v * dot(X, Z)))); return { T: mix(a.T, b.T, t), X, Y: cross(Z, X), Z, f: a.f + (b.f - a.f) * t }; }
 
-/* ── The scene arrives in stages. Stage 0 is already a fair, coarser copy of everything; later stages fill it in. ──
-   tools/pack_scene.py writes the files: points sorted along a curve and stored as differences, column by column. */
 const url = (n) => new URL(n, import.meta.url), bin = (n) => fetch(url(n)).then((r) => { if (!r.ok) throw new Error(n + ' ' + r.status); return r.arrayBuffer(); });
-const Q = 8, STRIDE = 14, unzig = (v) => (v >>> 1) ^ -(v & 1);
-const scene = { info: null, pose: null, pts: null, have: 0, stage: -1, pace: 0, subs: new Set() };
-function unpack(buf, first, n, bodies) {
-  const cnt = new Uint32Array(buf, 0, bodies + 1), u = new Uint8Array(buf, (bodies + 1) * 4), i16 = new Int16Array(scene.pts, first * STRIDE), u8 = new Uint8Array(scene.pts, first * STRIDE);
-  let o = 0; for (let a = 0; a < 3; a++) { let v = 0; for (let i = 0; i < n; i++) { v += unzig(u[o + i] | u[o + n + i] << 8); i16[i * 7 + a] = v * Q; } o += 2 * n; }
-  const full = (v) => (v << 2) | (v >> 4), dr = new Int8Array(u.buffer, u.byteOffset + o + n, n), db = new Int8Array(u.buffer, u.byteOffset + o + 2 * n, n); let g = 0;
-  for (let i = 0; i < n; i++) { g += unzig(u[o + i]); const k = i * STRIDE + 6; u8[k] = full(g + dr[i]); u8[k + 1] = full(g); u8[k + 2] = full(g + db[i]); }
-  o += 3 * n; const m = n - cnt[bodies], nn = new Int8Array(u.buffer, u.byteOffset + o, m * 3), i8 = new Int8Array(scene.pts, first * STRIDE);
-  let i = 0; for (let b = 0; b <= bodies; b++) for (let c = 0; c < cnt[b]; c++, i++) { u8[i * STRIDE + 9] = b; if (b < bodies) for (let a = 0; a < 3; a++) i8[i * STRIDE + 10 + a] = nn[a * m + i] * 8; }
-}
+const STRIDE=18, unzig = v=>(v>>>1)^-(v&1);
+const scene={info:null,pose:null,pts:null,have:0,stage:-1,pace:0,subs:new Set()};
 function moves(buf, F, B) {
   const u = new Uint8Array(buf), n = F * B * 7, out = new Float32Array(n);
   for (let b = 0, o = 0; b < B; b++) for (let k = 0; k < 7; k++) { let v = 0; for (let f = 0; f < F; f++, o++) { v += unzig(u[o] | u[n + o] << 8); out[(f * B + b) * 7 + k] = v / (k < 3 ? 8192 : 16384); } }
   return out;
 }
 async function stage(i) {
-  const { info } = scene, first = i ? info.stages[i - 1] : 0, t0 = performance.now(), buf = await bin(`scene-${i}.bin`);
+  const { info } = scene, first = i ? info.stages[i - 1] : 0, t0 = performance.now(), buf = await bin(`gauss-${i}.bin`);
   scene.pace = buf.byteLength * .36 / Math.max(1, performance.now() - t0); // compressed KB a second, roughly
-  unpack(buf, first, info.stages[i] - first, info.bodies); scene.have = info.stages[i]; scene.stage = i; scene.subs.forEach((f) => f(first, scene.have));
+  if(buf.byteLength!==(info.stages[i]-first)*STRIDE)throw Error('Invalid splat stage');
+  new Uint8Array(scene.pts,first*STRIDE,buf.byteLength).set(new Uint8Array(buf)); scene.have = info.stages[i]; scene.stage = i; scene.subs.forEach((f) => f(first, scene.have));
 }
 let first, next = null;
-export const load = () => first ??= Promise.all([fetch(url('scene.json')).then((r) => r.json()), bin('motion-q.bin')]).then(async ([info, mo]) => { scene.info = info; scene.pose = moves(mo, info.frames, info.bodies); scene.pts = new ArrayBuffer(info.points * STRIDE); await stage(0); return scene; }).catch((e) => { first = null; throw e; });
+export const load = () => first ??= Promise.all([fetch(url('gauss.json')).then((r) => r.json()), bin('motion-q.bin')]).then(async ([info, mo]) => { scene.info = info; scene.pose = moves(mo, info.frames, info.bodies); scene.pts = new ArrayBuffer(info.points * STRIDE); await stage(0); return scene; }).catch((e) => { first = null; throw e; });
 // Ask for more detail, up to `most` points. Slow and metered connections stay with what they have.
 export function refine(most) {
   if (next || scene.stage < 0 || scene.stage > 1 || scene.info.stages[scene.stage] >= most || navigator.connection?.saveData || scene.pace < (scene.stage ? 260 : 70)) return;
@@ -135,11 +140,31 @@ export async function cloud(canvas) {
   gl.linkProgram(pr); gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, info.points * STRIDE, gl.STATIC_DRAW);
   const put = (a, b) => { gl.bufferSubData(gl.ARRAY_BUFFER, a * STRIDE, new Uint8Array(pts, a * STRIDE, (b - a) * STRIDE)); have = b; api.fresh = true; }; let have = 0;
-  [0, 1, 2, 3].forEach((i) => gl.enableVertexAttribArray(i));
-  gl.vertexAttribPointer(0, 3, gl.SHORT, false, 14, 0); gl.vertexAttribPointer(1, 3, gl.UNSIGNED_BYTE, true, 14, 6); gl.vertexAttribPointer(2, 1, gl.UNSIGNED_BYTE, false, 14, 9); gl.vertexAttribPointer(3, 3, gl.BYTE, true, 14, 10);
-  gl.enable(gl.DEPTH_TEST);
+  // Depth-sorted premultiplied alpha. A depth write would hide translucent neighbours.
+  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));
+  const attrib=(i,n,t,o,unit=false)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,t,unit,STRIDE,o)};
+  attrib(0,3,gl.SHORT,0);attrib(1,3,gl.UNSIGNED_BYTE,6,true);attrib(2,1,gl.UNSIGNED_BYTE,9);
+  attrib(3,3,gl.UNSIGNED_BYTE,10);attrib(4,3,gl.UNSIGNED_BYTE,13,true);attrib(5,1,gl.UNSIGNED_BYTE,16,true);
+  gl.disable(gl.DEPTH_TEST);
+  const indices=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,info.points*4,gl.DYNAMIC_DRAW);
+  const positions=new Int16Array(pts),data=new Uint8Array(pts),hist=new Uint32Array(4096),
+    buckets=new Uint16Array(info.points),order=new Uint32Array(info.points),rows=new Float32Array(64);
+  function sort(Z,n) {
+    for(let j=0;j<64;j++){const i=j*4;rows[j]=Z[0]*mats[i]+Z[1]*mats[i+1]+Z[2]*mats[i+2]}
+    hist.fill(0);
+    for(let j=0,i=0;j<n;j++,i+=9){
+      const k=data[i*2+9]*4;
+      const z=positions[i]*rows[k]+positions[i+1]*rows[k+1]+positions[i+2]*rows[k+2]+rows[k+3];
+      const bin=Math.min(4095,Math.max(0,(2048+z*970)|0));buckets[j]=bin;hist[bin]++;
+    }
+    let total=0;
+    for(let i=4095;i>=0;i--){const count=hist[i];hist[i]=total;total+=count}
+    for(let i=0;i<n;i++)order[hist[buckets[i]]++]=i;
+    gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,order,0,n);
+  }
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  const loc = Object.fromEntries(['M','X','Y','Z','T','ink','mid','res','lens','shift','f','R','size','feather','full','grain','build','camP','camC'].map((n) => [n, gl.getUniformLocation(pr, n)]));
+  const loc = Object.fromEntries(['M','X','Y','Z','T','mid','res','lens','f','R','lod','feather','full','build','camP','camC','segments'].map((n) => [n, gl.getUniformLocation(pr, n)]));
   const K = 1 / 16000, mats = new Float32Array(256), nb = info.bodies;   // points are stored in 1/16000 m
   mats.set([K,0,0,0, 0,K,0,0, 0,0,K,0, 0,0,0,1], 240);
   function setPose(u) {                                                   // 0..1 along the recording
@@ -155,17 +180,27 @@ export async function cloud(canvas) {
   // Camera centres and one muted colour per camera, for the spraying.
   const CAMP = new Float32Array(info.cams.flatMap((c) => [c.c2w[0][3], c.c2w[1][3], c.c2w[2][3]]).slice(0, 18));
   const CAMC = new Float32Array([.62,.78,.9, .93,.72,.55, .66,.86,.7, .84,.68,.9, .95,.86,.58, .58,.82,.86]);
+  // Match the old golden-angle segment hues, once per model rather than per vertex.
+  const swatches = Array.from({length:15},(_,i)=> {
+    const h=(i*.618+.07)%1;
+    return category([0,4,2].map(x=>Math.round(255*.43*(1+Math.min(1,Math.max(0,Math.abs((6*h+x)%6-3)-1)))))).map(x=>x/255);
+  });
+  gl.uniform3fv(loc.segments,new Float32Array(swatches.flat()));
+  for(let i=0;i<18;i+=3) CAMC.set(grade(Array.from(CAMC.slice(i,i+3),x=>Math.round(x*255))).map(x=>x/255),i);
   setPose(0);
   const api = {
     info, setPose, most: Infinity, get count() { return Math.min(have, api.most); },
     draw(cam, o) {                                                        // lens and R in device pixels
       const w = canvas.width, h = canvas.height; gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniformMatrix4fv(loc.M, false, mats); for (const k of 'XYZT') gl.uniform3fv(loc[k], cam[k]);
-      gl.uniform3fv(loc.ink, o.ink); gl.uniform3fv(loc.mid, o.mid ?? [.45, 0, 0]); gl.uniform2f(loc.res, w, h); gl.uniform2f(loc.lens, o.lens[0], h - o.lens[1]); gl.uniform2fv(loc.shift, o.shift ?? [0, 0]);
+      gl.uniform3fv(loc.mid, o.mid ?? [.45, 0, 0]); gl.uniform2f(loc.res, w, h); gl.uniform2f(loc.lens, o.lens[0], h - o.lens[1]);
       gl.uniform1f(loc.f, cam.f); gl.uniform1f(loc.R, o.R); // Fewer points are drawn larger, so surfaces stay closed. Detail eases in as more points arrive.
-      const n = api.count; shown = still || !shown ? n : shown + (n - shown) * .06; const near = Math.min(have, Math.ceil(shown));
-      gl.uniform1f(loc.size, (o.size ?? .0075) * Math.min(2.1, (info.points / near) ** .36)); gl.uniform1f(loc.feather, o.feather ?? 0); gl.uniform1f(loc.full, o.full ?? 0); gl.uniform1f(loc.grain, o.grain ?? .5); gl.uniform1f(loc.build, o.build ?? 99); gl.uniform3fv(loc.camP, CAMP); gl.uniform3fv(loc.camC, CAMC);
-      gl.drawArrays(gl.POINTS, 0, near);
+      const n = api.count; shown = still || !shown || o.build == null ? n : shown + (n - shown) * .06; const near = Math.min(have, Math.ceil(shown));
+      gl.uniform1f(loc.lod,Math.sqrt(info.points/near));
+      gl.uniform1f(loc.feather,o.feather??0);gl.uniform1f(loc.full,o.full??0);gl.uniform1f(loc.build,o.build??99);
+      gl.uniform3fv(loc.camP,CAMP);gl.uniform3fv(loc.camC,CAMC);
+      sort(cam.Z,near);
+      gl.drawElements(gl.POINTS,near,gl.UNSIGNED_INT,0);
     },
   };
   let shown = 0; put(0, scene.have); scene.subs.add(put);

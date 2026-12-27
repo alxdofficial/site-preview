@@ -1,3 +1,5 @@
+import { theatre } from './halo/screen.js';
+import { category, grade } from './palette.js';
 // HALO, drawn as an illustration (not data). Three short deployments with different devices and label sets.
 // In each, a body moves, its sensors stream as coloured blocks, each window is encoded into a token that lands
 // in an empty memory bank, looks back at its nearest neighbours, and Memory Bank Refinement passes flip
@@ -22,20 +24,18 @@ let AX = [[236, 112, 118], [126, 204, 128], [104, 152, 240]], AXL, AXD;
 function axisTones() { AXL = AX.map((c) => mix(c, WHITE, .28)); AXD = AX.map((c) => mix(c, GROUND, .18)); }
 axisTones();
 // One hue per candidate name in the bank and the bars; the live answer is still orange.
-const HUE = [[104, 170, 246], [212, 128, 226], [84, 212, 168], [240, 206, 96]].map((b) => ({ b, lit: mix(b, WHITE, .38), dim: mix(b, GROUND, .42) }));
-const SPEED = ramp([[70, 96, 200], [96, 196, 214], [226, 240, 168]]);
-const EMB = ramp([[44, 62, 128], [128, 106, 206], [110, 210, 206], [226, 246, 228]]);
+const HUE = [[104, 170, 246], [212, 128, 226], [84, 212, 168], [240, 206, 96]].map(category).map((b) => ({ b, lit: mix(b, WHITE, .38), dim: mix(b, GROUND, .42) }));
+
+const EMB = ramp([[44, 62, 128], [128, 106, 206], [110, 210, 206], [226, 246, 228]].map(c=>grade(c)));
 
 /* ── Helper modules (figure, scenery, devices) load when present; simple fallbacks draw until then ── */
-let FIG = null, SCN = null, DEV = null, gen = 0;
+let FIG = null, SCN = null, gen = 0;
 // A failing helper call is skipped for that frame (with one warning per message), and the fallback draws instead.
 const WARNED = new Set();
 const guard = (name, f) => { try { return f(); } catch (e) { const k = name + e.message; if (!WARNED.has(k) && WARNED.size < 20) { WARNED.add(k); console.warn(`halo/${name}:`, e.message); } } };
-// Drawing calls into a helper run inside their own save/restore; if one throws halfway, the canvas state it left is unwound.
-const draw = (name, c, f) => { c.save(); let ok = false; guard(name, () => { f(); ok = true; }); if (ok) c.restore(); else for (let i = 0; i < 6; i++) c.restore(); return ok; };
 const helpers = [import('./halo/figure.js').then((m) => { FIG = m; gen++; }).catch(() => {}),
   import('./halo/scene.js').then((m) => { SCN = m; }).catch(() => {}),
-  import('./halo/devices.js').then((m) => { DEV = m; if (m.AXIS) { AX = [m.AXIS.x, m.AXIS.y, m.AXIS.z]; axisTones(); } }).catch(() => {})];
+  import('./halo/devices.js').then((m) => { if (m.AXIS) { AX = [m.AXIS.x, m.AXIS.y, m.AXIS.z]; axisTones(); } }).catch(() => {})];
 export const ready = Promise.all(helpers);
 
 /* ── The deployments ── */
@@ -239,83 +239,40 @@ function blob(rgb) {
   BLOB.set(rgb, s); return s;
 }
 
-/* ── Fallback devices: a phone, a watch, an ankle pod, a bag; each with an x/y/z gizmo ── */
-function deviceFallback(c, kind, x, y, ang, size, C, o) {
-  c.save(); c.translate(x, y); c.rotate(ang);
-  const ink = C.ink, body = mix(C.ground, WHITE, .1);
-  if (o.glow > 0) { c.globalAlpha = .55 * o.glow; c.drawImage(blob(C.read), -size * 1.1, -size * 1.1, size * 2.2, size * 2.2); c.globalAlpha = 1; }
-  c.lineWidth = 1;
-  if (kind === 'watch') {
-    const s = size * .5; c.fillStyle = col(mix(C.ground, WHITE, .2), 1); c.fillRect(-s * 1.4, -s * .45, s * 2.8, s * .9);
-    c.fillStyle = col(body, 1); c.strokeStyle = col(ink, .85); c.beginPath(); c.roundRect(-s * .62, -s * .62, s * 1.24, s * 1.24, s * .3); c.fill(); c.stroke();
-    c.fillStyle = col(C.read, .55); c.beginPath(); c.roundRect(-s * .42, -s * .42, s * .84, s * .84, s * .18); c.fill();
-    c.fillStyle = col(ink, .85); c.fillRect(s * .62, -s * .14, s * .16, s * .28);
-  } else if (kind === 'phone' || kind === 'bag') {
-    const L = size * .62, W = size * .32;
-    if (kind === 'bag') { c.fillStyle = col(mix(C.ground, [150, 120, 90], .45), 1); c.beginPath(); c.roundRect(-L * .78, -W * 1.25, L * 1.56, W * 2.5, W * .5); c.fill(); }
-    c.fillStyle = col(body, 1); c.strokeStyle = col(ink, .85); c.beginPath(); c.roundRect(-L / 2, -W / 2, L, W, W * .3); c.fill(); c.stroke();
-    c.fillStyle = col(C.read, .5); c.beginPath(); c.roundRect(-L / 2 + 2, -W / 2 + 2, L - 4, W - 4, W * .2); c.fill();
-    c.fillStyle = col(ink, .8); c.beginPath(); c.arc(L / 2 - W * .32, -W * .18, Math.max(1, W * .1), 0, TAU); c.fill();
-  } else {
-    const s = size * .45; c.fillStyle = col(mix(C.ground, WHITE, .2), 1); c.fillRect(-s * .35, -s * 1.3, s * .7, s * 2.6);
-    c.fillStyle = col(body, 1); c.strokeStyle = col(ink, .85); c.beginPath(); c.roundRect(-s * .6, -s * .55, s * 1.2, s * 1.1, s * .3); c.fill(); c.stroke();
-    c.fillStyle = col(C.read, .7); c.beginPath(); c.arc(0, 0, s * .2, 0, TAU); c.fill();
-  }
-  if (o.axes) {
-    const g = size * .62; c.lineWidth = 1.4; c.lineCap = 'round';
-    c.strokeStyle = col(AX[0], .95); c.beginPath(); c.moveTo(0, 0); c.lineTo(g, 0); c.stroke();
-    c.strokeStyle = col(AX[1], .95); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -g); c.stroke();
-    c.strokeStyle = col(AX[2], .95); c.beginPath(); c.arc(0, 0, size * .16, 0, TAU); c.stroke();
-  }
-  c.restore();
+function cue(T,d,n) {
+  if(n===1)return .65;
+  const u = (T % (n * 2.25)) / 2.25 - d;
+  return ss(0,.18,u) * (1-ss(.72,1,u));
 }
-function device(c, kind, x, y, ang, size, C, o) { if (DEV && draw('devices', c, () => DEV.drawDevice(c, kind, x, y, ang, size, C, o))) return; deviceFallback(c, kind, x, y, ang, size, C, o); }
-
-/* ── The scene: setting, props, the body, its devices, and the path of the main sensor ── */
-let MAPX = 0, MAPY = 0, MAPS = 1;
-const map = (p) => [MAPX + (p[0] - p[2] * .16) * MAPS, MAPY - (p[1] - p[2] * .1) * MAPS];
 function scene(c, t, T, box, C, sz, fade) {
-  const [x0, y0, bw, bh] = box, rect = { x: x0, y: y0, w: bw, h: bh }, ph = phase(T), D = ph.D;
-  // Same projection as the scenery module: ground at 80 %, the body a little left of centre, seen slightly from the front.
-  const gy = y0 + bh * .8, S = Math.min(bh * .4, bw * .52);
-  MAPX = x0 + bw * .42; MAPY = gy; MAPS = S;
-  const X1 = travelled(D, ph.td), X2 = ph.s < 4 ? X1 : travelled((D + 1) % 3, ph.td - DL);
-  c.save(); c.beginPath(); c.rect(x0, y0, bw, bh); c.clip();
-  // Setting behind the body, cross-fading with the activity.
-  if (SCN) {
-    c.globalAlpha = 1 - ph.k; draw('scene', c, () => SCN.drawBackdrop(c, rect, ph.cur, T, X1, C));
-    if (ph.k > 0) { c.globalAlpha = ph.k; draw('scene', c, () => SCN.drawBackdrop(c, rect, ph.nxt, T, X2, C)); }
-    c.globalAlpha = 1;
-  } else {
-    c.strokeStyle = col(C.ink, .16); c.lineWidth = 1; c.beginPath(); c.moveTo(x0, gy + .5); c.lineTo(x0 + bw, gy + .5); c.stroke();
-    const off = (X1 * S) % 24; c.fillStyle = col(C.ink, .14); for (let x = x0 - off + 24; x < x0 + bw; x += 24) c.fillRect(x, gy + 5, 6, 1);
+  const ph=phase(T), change=Math.sin(ph.k*Math.PI);
+  // Project two complete poses during a scene change. Locomotion can continue
+  // through a shared setting, but a seated person should never float into a run.
+  const stride=ph.cur==='running' && ph.nxt==='walking';
+  function project(name,D,td,weight){
+    if(weight<=0)return;
+    const pose=stride ? bodyAt(T) : fig().pose(name,T);
+    const travel=travelled(D,td);
+    const state={phase:name,pose,travel,change,weight};
+    theatre(c,box,T,state,
+    (m,J,map,S)=>fig().drawFigure(m,J,map,C,{scale:S}),
+    SCN ? (m,rect,map,side)=>SCN.drawProps(m,rect,name,T,{...pose.joints,travelled:travel,projected:true},map,C,side) : null,
+    (m,J,map,S)=>{
+      // Dark watch band and projecting pocket. A cutout lets the lamp show the sensor.
+      for(const dv of DEPS[D].devs){
+        const [P,A,B]=mount(J,dv.at), [x,y]=map(P),a=map(A),b=map(B);
+        const phone=dv.kind==='phone';
+        m.save();m.translate(x,y);m.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));
+        const l=(phone ? .15 : .072)*S, w=(phone ? .14 : .10)*S;
+        m.fillStyle='#111';m.beginPath();m.roundRect(-l/2,-w*.5,l,w,l*.18);m.fill();
+        m.globalCompositeOperation='destination-out';
+        m.fillStyle='rgba(0,0,0,.62)';m.fillRect(-l*.26,-w*.24,l*.52,w*.48);m.restore();
+      }
+    });
   }
-  const B = bodyAt(T), J = B.joints;
-  const props = (layer) => { if (!SCN) return; c.globalAlpha = 1 - ph.k; draw('scene', c, () => SCN.drawProps(c, rect, ph.cur, T, J, map, C, layer)); if (ph.k > 0) { c.globalAlpha = ph.k; draw('scene', c, () => SCN.drawProps(c, rect, ph.nxt, T, J, map, C, layer)); } c.globalAlpha = 1; };
-  props('back');
-  // The main sensor's recent path, drawn as velocity ticks coloured by speed.
-  const k1 = Math.floor(T * R), dev0 = DEPS[D].devs[0];
-  c.lineCap = 'round';
-  for (let k = k1 - 64; k <= k1; k++) {
-    const a = sample(k - 1), b = sample(k + 1), o = sample(k);
-    const vx = (SIG[b + 12] - SIG[a + 12]) * R / 2, vy = (SIG[b + 13] - SIG[a + 13]) * R / 2, vz = (SIG[b + 14] - SIG[a + 14]) * R / 2, sp = Math.hypot(vx, vy, vz);
-    const [px, py] = map([SIG[o + 12], SIG[o + 13], SIG[o + 14]]), age = (k1 - k) / 64, al = (1 - age) ** 1.2;
-    const L = Math.min(.22, sp * .06) * S, n = Math.hypot(vx, vy) || 1, ux = vx / n, uy = -vy / n;
-    c.strokeStyle = col(SPEED[Math.min(31, Math.floor(cl(sp / 4) * 31))], .85 * al * fade); c.lineWidth = 1.3;
-    c.beginPath(); c.moveTo(px, py); c.lineTo(px + ux * L, py + uy * L);
-    if (L > 5) { const hx = px + ux * L, hy = py + uy * L, hs = Math.min(4, L * .35); c.moveTo(hx - ux * hs - uy * hs * .6, hy - uy * hs + ux * hs * .6); c.lineTo(hx, hy); c.lineTo(hx - ux * hs + uy * hs * .6, hy - uy * hs - ux * hs * .6); }
-    c.stroke();
-  }
-  if (!draw('figure', c, () => fig().drawFigure(c, J, map, C, { scale: S }))) FB.drawFigure(c, J, map, C, { scale: S });
-  props('front');
-  // The devices themselves, riding on the body and turning with it.
-  const devs = DEPS[D].devs, glow = .5 + .5 * Math.sin(t * 5.2);
-  for (let d = devs.length - 1; d >= 0; d--) {
-    const [p, a, b] = mount(J, devs[d].at), [sx, sy] = map(p), [ax, ay] = map(a), [bx, by] = map(b);
-    const th = Math.atan2(by - ay, bx - ax), kind = devs[d].kind, ang = kind === 'phone' ? th - Math.PI / 2 : kind === 'bag' ? .08 * Math.sin(t * 1.7) : th;
-    const size = Math.max(16, S * (kind === 'phone' ? .24 : kind === 'bag' ? .3 : .2)); c.globalAlpha = fade; device(c, kind, sx, sy, ang, size, C, { axes: size >= 24, glow: glow * .7, pocket: devs[d].at === 'thigh', t }); c.globalAlpha = 1;
-  }
-  c.restore();
+  const cross=stride ? 0 : ss(.16,.84,ph.k);
+  if(cross<1)project(ph.cur,ph.D,ph.td,1);
+  if(cross>0)project(ph.nxt,ph.s===4?(ph.D+1)%3:ph.D,ph.s===4?ph.td-DL:ph.td,cross);
 }
 
 /* ── The sensor streams: one block per quarter second per channel, coloured by axis and value ── */
@@ -329,7 +286,7 @@ function strips(c, T, box, C, sz, fade, tok) {
   for (let d = 0; d < devs.length; d++) {
     const dv = devs[d], rows = CMP ? 3 : dv.ch, top = y0 + d * (devH + gapD), gTop = top + headH, rib = Math.max(3, Math.min(5, devH * .03)), gH = devH - headH - rib - 3, gG = rows > 3 ? Math.max(3, gH * .05) : 0, rh = (gH - gG - (rows - 1) * 1.5) / rows, gHu = gH;
     // Only the device's name; how dense its trace is shows its rate.
-    tag(c, dv.nm, x0, top + Math.round(tag2 * .74), tag2, .58 * fade);
+    tag(c, dv.nm, x0, top + Math.round(tag2 * .74), tag2, (.62 + .38 * cue(T,d,devs.length)) * fade, C.read);
     const rowY = (r) => gTop + r * (rh + 1.5) + (r >= 3 ? gG : 0);
     // Blocks.
     const p1 = Math.floor(kNow / PD), p0 = Math.floor((T - SPAN) * R / PD);
@@ -357,7 +314,7 @@ function strips(c, T, box, C, sz, fade, tok) {
     for (let r = 0; r < rows; r++) {
       const ch = d * 6 + r, my = rowY(r) + rh / 2, amp = Math.min(rh * .46, sz * 1.8); c.beginPath(); let first = true;
       for (let tq = Math.max(T - SPAN, T0); tq <= T; tq += step) { const kq = tq * R, kf = Math.floor(kq), v = lerp(SIG[sample(kf) + ch], SIG[sample(Math.min(kNow, kf + 1)) + ch], kq - kf), x = X(tq), y = my - v * amp; first ? c.moveTo(x, y) : c.lineTo(x, y); first = false; }
-      c.strokeStyle = col(C.ink, .3 * fade); c.lineWidth = 1; c.stroke();
+      c.strokeStyle = col(C.ink, (.32 + .48 * cue(T,d,devs.length)) * fade); c.lineWidth = 1; c.stroke();
     }
     // The window being read now: the last two seconds.
     const wx = X(T - 2); c.strokeStyle = col(C.read, .85 * fade * ss(.9, 1.5, td)); c.lineWidth = 1.2; c.beginPath(); c.roundRect(wx - 2, gTop - 3, gx1 - wx + 1, gHu + 6, 3); c.stroke();
@@ -472,7 +429,7 @@ function reading(T) {
   const [D, td] = where(T), W = bankOf(D).W, i = latest(W, td - .3);
   if (i < 0) { PB.fill(.25); return { i, m: 0, top: -1, td, D }; }
   const m1 = dist(W[i], td, P1); let m = m1;
-  if (i > 0) { const m0 = dist(W[i - 1], td, P0), q = ss(W[i].at, W[i].at + .2, td); for (let j = 0; j < 4; j++) PB[j] = lerp(P0[j], P1[j], q); m = lerp(m0, m1, q); } else PB.set(P1);
+  if (i > 0) { const m0 = dist(W[i - 1], td, P0), q = ss(W[i].at + .3, W[i].at + .5, td); for (let j = 0; j < 4; j++) PB[j] = lerp(P0[j], P1[j], q); m = lerp(m0, m1, q); } else PB.set(P1);
   let top = 0; for (let j = 1; j < 4; j++) if (PB[j] > PB[top]) top = j;
   return { i, m, top, td, D };
 }
@@ -502,9 +459,9 @@ function head(c, t, T, box, C, sz, ws, fade, rd) {
   if (rd.i < 0) return;
   const name = dep.acts[rd.top], sure = rd.m > .5;
   let fs = ws; c.font = `400 ${fs}px ${SERIF}`; const tw = c.measureText(name).width; if (tw > bw) { fs *= bw / tw; c.font = `400 ${fs}px ${SERIF}`; }
-  const wob = sure ? 0 : .12 * Math.sin(t * 9.3) + .08 * Math.sin(t * 15.1);
-  c.textBaseline = 'alphabetic'; c.fillStyle = sure ? col(C.answer, (.7 + .3 * rd.m) * fade) : col(DIM, (.5 + wob) * fade);
-  c.fillText(name, x0 - fs * .03, y0 + fs * .76 + (sure ? 0 : wob * 3));
+  const wob = sure ? 0 : .045 * Math.sin(t * 3.1);
+  c.textBaseline = 'alphabetic'; c.fillStyle = sure ? col(C.answer, (.7 + .3 * rd.m) * fade) : col(DIM, (.77 + wob) * fade);
+  c.fillText(name, x0 - fs * .03, y0 + fs * .76);
 }
 
 /* ── Layout per plate shape ── */

@@ -1,3 +1,4 @@
+import { grade, category } from './palette.js';
 import { shimmer } from './shimmer.js';
 import { mass, clearMass, strip, cutUp, fill } from './gravity.js';
 import { pace, beat, pardon } from './pace.js';
@@ -9,7 +10,7 @@ const PAINT = {}, asked = {}; let CH = null, D3 = null;
 const LOAD = {
   worn: () => import('./worn.js').then((m) => m.ready.then(() => { PAINT.worn = m.worn; })), cut: () => import('./cut.js').then((m) => { PAINT.cut = m.cut; }),
   chase: () => import('./chase.js').then((m) => { CH = m; PAINT.chase = m.chase; }), scene: () => import('./cloud.js').then((m) => { D3 = m; return m.load(); }),
-  ...Object.fromEntries(['stairs', 'loop', 'residual'].map((k) => [k, () => import(`./${k}.js`).then((m) => { PAINT[k] = m[k]; })])),
+  ...Object.fromEntries(['stairs', 'loop', 'residual'].map((k) => [k, () => import(`./${k}.js`).then(async (m) => { await m.ready; PAINT[k] = m[k]; })])),
 };
 const SCENES = ['rebuild', 'register', 'replay'], thrifty = !!navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType ?? '');
 function need(kind) {
@@ -74,7 +75,7 @@ const spare = async () => { if (!thrifty) for (const k of new Set(plates.map((p)
 if (document.readyState === 'complete') idle(spare); else addEventListener('load', () => idle(spare));
 
 // The six cameras over the rebuilt scene: small frustums, brightest while they spray.
-const RIG = [[.62,.78,.9], [.93,.72,.55], [.66,.86,.7], [.84,.68,.9], [.95,.86,.58], [.58,.82,.86]].map((c) => c.map((v) => Math.round(v * 255)));
+const RIG = [[.62,.78,.9], [.93,.72,.55], [.66,.86,.7], [.84,.68,.9], [.95,.86,.58], [.58,.82,.86]].map((c) => grade(c.map((v) => Math.round(v * 255))));
 function rigs(p, cam, build) {
   if (!p.ov) { p.ov = document.createElement('canvas'); }
   const d = p.d, W = Math.round(p.w * d), H = Math.round(p.h * d); if (p.ov.width !== W || p.ov.height !== H) { p.ov.width = W; p.ov.height = H; }
@@ -101,7 +102,7 @@ function frame(ms) {
   // Read every picture's place on the screen before anything is written.
   for (const p of plates) p.rect = p.seen ? p.el.getBoundingClientRect() : null;
   for (let n = 0; n < plates.length; n++) {
-    const p = plates[(n + turn) % plates.length]; if (!p.seen || p.el.dataset.off === '1' || (still && !p.dirty)) continue;
+    const p = plates[(n + turn) % plates.length]; if (!p.seen || p.el.dataset.off === '1' || (still && !p.dirty && !(p.kind === 'replay' && replay.play))) continue;
     // A slower pace paints one picture at a time, each only as often as its level allows. The replay keeps moving, because someone is steering it.
     const wait = p.kind === 'replay' && pace.level > 2 ? 110 : lv.ms;
     if (!p.dirty && (ms - p.last < wait - 5 || (pace.level && painted))) continue;
@@ -113,7 +114,12 @@ function frame(ms) {
     if (p.kind === 'chase' && !CH) { p.dirty = true; continue; } const V = p.kind === 'chase' ? CH.viewRect(p.w, p.h) : { x: 0, y: 0, w: p.w, h: p.h };
     const R = p.kind === 'chase' ? Math.min(420, Math.min(V.w, V.h) / 2 - 2, Math.max(110, Math.min(V.w, V.h) * .4)) : Math.min(320, Math.max(innerWidth < 761 ? 66 : 88, Math.min(V.w, V.h) * .27)), band = false;
     // Nobody touching it: the lens wanders by itself.
-    let ix = p.w * (.5 + .27 * Math.sin(t * .27 + p.i)), iy = p.h * (.5 + .17 * Math.sin(t * .41 + p.i * 2)); if (p.kind === 'chase') { const a = CH.prey(p.w, p.h, t - .4); ix = a[0] + Math.sin(t * .5) * R * .3; iy = a[1] + Math.cos(t * .37) * R * .25; }
+    let ix = p.w * (.5 + .27 * Math.sin(t * .27 + p.i)), iy = p.h * (.5 + .17 * Math.sin(t * .41 + p.i * 2)); if (p.kind === 'rebuild' && !still) {
+      const phase = (t - (p.t0 ?? t)) * .52;
+      ix = p.w * (.5 + .145 * Math.tanh(1.6*Math.cos(phase)));
+      iy = p.h * (.49 + .125 * Math.tanh(1.7*Math.cos(phase-.65)));
+    }
+    if (p.kind === 'chase') { const a = CH.prey(p.w, p.h, t - .4); ix = a[0] + Math.sin(t * .5) * R * .3; iy = a[1] + Math.cos(t * .37) * R * .25; }
     if (p.el.dataset.at) { const [ax, ay] = p.el.dataset.at.split(',').map(Number); ix = p.w * (ax + .05 * Math.sin(t * .3)); iy = p.h * (ay + .05 * Math.cos(t * .37)); }
     const RR = band ? Math.min(p.w * (p.w < 700 ? .4 : .24), 460) : R, keep = (v, a, b) => a > b ? (a + b) / 2 : Math.min(b, Math.max(a, v));
     // The whole ring always stays inside its picture, so an edge never cuts it.
@@ -125,12 +131,12 @@ function frame(ms) {
       if (!p.gl) continue; const tall = p.w < 700; p.gl.most = lv.points; D3.refine(lv.points);
       // Arrived quickly: the scene is built from nothing. Arrived late: carry on from the finished scene the still picture shows.
       p.t0 ??= t - (t > 2.6 ? POSTER : 0); const T = t - p.t0; p.gl.setPose(still ? .3 : (T * .028) % 1);
-      const cam = D3.orbit([.42, 0, .2], tall ? 2.1 : 1.8, -1.05 + (still ? 0 : Math.sin(T * .09) * .5), .5, 1.18), build = still || pace.level > 2 ? 99 : (T + .3) % 20.5;
-      p.gl.draw(cam, { ink: C.ink.map((v) => v / 255), lens: [p.x * d, p.y * d], R: R * d, size: .0095, feather: .98, grain: .42, mid: [.45, .02, 0], build });
+      const cam = D3.orbit([.42, 0, .2], tall ? 2.1 : 1.8, -1.05 + (still ? 0 : Math.sin(T * .09) * .37), .5, 1.18), build = still || pace.level > 2 ? 99 : Math.min(18, T + .34);
+      p.gl.draw(cam, { ink: C.ink.map((v) => v / 255), lens: [p.x * d, p.y * d], R: R * d, size: .0095, feather: .98, grain: .52, mid: [.45, .02, 0], build });
       rigs(p, cam, build);
     } else if (p.kind === 'register') {
       if (!p.gl) continue; const cam = p.gl.info.cams.find((c) => c.name === p.el.dataset.cam); p.gl.most = lv.points; D3.refine(lv.points); p.gl.setPose(+p.el.dataset.u); if (p.gl.fresh) { p.gl.fresh = false; p.done = 0; }
-      if (!p.done || p.dw !== p.src.width) { p.gl.draw(D3.fromPhoto(cam), { ink: [1, 1, 1], lens: [0, 0], R: 1, size: .0105, full: 1 }); p.done = 1; p.dw = p.src.width; }
+      if (!p.done || p.dw !== p.src.width || p.count !== p.gl.count) { p.gl.draw(D3.fromPhoto(cam), { ink: [1, 1, 1], lens: [0, 0], R: 1, size: .0105, full: 1 }); p.done = 1; p.dw = p.src.width; p.count = p.gl.count; }
       // The photo and the rebuilt view go into one picture, so both bend together at the screen's edges.
       const im = p.el.querySelector('img:not(.poster img)'); if (im?.complete && im.naturalWidth) {
         p.mix ??= document.createElement('canvas'); const m = p.mix; if (m.width !== p.src.width || m.height !== p.src.height) { m.width = p.src.width; m.height = p.src.height; }
@@ -138,7 +144,13 @@ function frame(ms) {
         c.drawImage(im, (m.width - iw) / 2, (m.height - ih) / 2, iw, ih); c.save(); c.beginPath(); c.arc(p.x * d, p.y * d, R * d, 0, 7); c.clip(); c.drawImage(p.src, 0, 0); c.restore();
       } else { p.dirty = true; continue; }
     } else if (p.kind === 'replay') {
-      if (!p.gl) continue; const most = pace.level < 2 ? Infinity : lv.points; p.gl.most = most; D3.refine(most); const s = replay; // here the scene is the page, so phones get all of it too if (s.play && !s.hold) s.u = (s.u + (ms - (s.last ?? ms)) / 1000 / p.gl.info.seconds) % 1; s.last = ms; p.gl.setPose(s.u); s.on?.();
+      if (!p.gl) continue; const most = pace.level < 2 ? Infinity : lv.points; p.gl.most = most; D3.refine(most); const s = replay;
+      // Use recording time. Skip long gaps when returning from a background tab.
+      const dt = ms - (s.last ?? ms);
+      if (s.play && dt > 0 && dt < 350) s.u = (s.u + dt / 1000 / p.gl.info.seconds) % 1;
+      s.last = ms;
+      p.gl.setPose(s.u);
+      s.on?.();
       const free = D3.orbit([.45, 0, .1], s.dist * (p.w < p.h ? 1.12 : 1), s.az, s.el, 1.12); let view = free;
       if (s.to || s.from) { s.k = Math.min(1, s.k + (still ? 1 : .022 * beats)); const q = 1 - (1 - s.k) ** 4; view = D3.blend(s.from ?? free, s.to ?? free, q); if (s.k === 1 && !s.to) s.from = null; } s.view = view;
       p.gl.draw(view, { ink: C.ink.map((v) => v / 255), lens: [0, 0], R: 1, size: .0105, full: 1, feather: 1.0 });
@@ -204,9 +216,9 @@ if (box) {
   const s = replay, bar2 = document.querySelector('#time'), play = document.querySelector('#play'), cams = $$('.cams button');
   const say = () => { play.querySelector('.label').textContent = s.play ? 'Pause' : 'Play'; }; say();
   s.on = () => { if (!s.hold) bar2.value = s.u * 1000; bar2.style.setProperty('--v', bar2.value / 10 + '%'); };
-  play.onclick = () => { s.play = !s.play; plates.forEach((p) => { p.dirty = true; }); say(); };
+  play.onclick = () => { s.last = null; s.play = !s.play; plates.forEach((p) => { p.dirty = true; }); say(); };
   bar2.addEventListener('input', () => { s.u = bar2.value / 1000; s.play = false; say(); plates.forEach((p) => { p.dirty = true; }); });
-  const leave = () => { if (!s.to) return; s.from = s.view; s.to = null; s.k = 0; cams.forEach((c) => c.setAttribute('aria-pressed', 'false')); };
+  const leave = () => { if (!s.to) return; s.from = s.view; s.to = null; s.k = 0; of(box).dirty = true; cams.forEach((c) => c.setAttribute('aria-pressed', 'false')); };
   let at; box.addEventListener('pointerdown', (e) => { at = [e.clientX, e.clientY]; box.setPointerCapture(e.pointerId); });
   box.addEventListener('pointermove', (e) => { if (!at) return; const dx = e.clientX - at[0], dy = e.clientY - at[1]; at = [e.clientX, e.clientY]; leave(); s.az -= dx * .006; s.el = Math.min(1.35, Math.max(.12, s.el + dy * .004)); plates.forEach((p) => { p.dirty = true; }); });
   for (const n of ['pointerup', 'pointercancel']) box.addEventListener(n, () => { at = null; });

@@ -1,3 +1,4 @@
+import { grade, category } from '../palette.js';
 // HALO's worn devices, drawn on a 2D canvas: a phone (optionally half in a trouser pocket), a smartwatch, an
 // ankle IMU pod and a small shoulder bag with a phone peeking out. Flat-shaded greys lit from one fixed
 // direction in the world (upper left), so highlights stay put while the device turns with the body.
@@ -8,7 +9,7 @@
 //   strap crosses the limb as it would wrap around it; the straps bend slightly toward -x (around the limb).
 // size is the long side in px, straps and bag strap included. Details drop out below about 22 and 34 px.
 
-export const AXIS = { x: [226, 112, 128], y: [182, 204, 110], z: [128, 150, 238] };
+export const AXIS = { x: category([226, 112, 128]), y: category([182, 204, 110]), z: category([128, 150, 238]) };
 
 const TAU = Math.PI * 2;
 const LX = -0.6, LY = -0.8; // light comes from the upper left of the screen

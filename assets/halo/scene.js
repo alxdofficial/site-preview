@@ -417,10 +417,19 @@ export function drawProps(c, rect, activity, t, joints, map, C, layer) {
 
 function back(c, r, pr, act, k, t, J, map, trav) {
   const s = pr.s;
-  if (OUTDOOR[k]) nearGround(c, r, pr, t, trav, k);
+  if (!J.projected && OUTDOOR[k]) nearGround(c, r, pr, t, trav, k);
   switch (act) {
     case 'cycling': bike(c, map, s, J, t, trav, 'back'); break;
-    case 'climbing stairs': stairs(c, r, map, pr, t, trav, 'back'); break;
+    case 'climbing stairs': {
+      if(!J.projected){ stairs(c,r,map,pr,t,trav,'back');break; }
+      const {going,rise}=REF.stairs, a=stairRef(t,trav);
+      c.fillStyle='#171817';
+      for(let i=-12;i<=14;i++){
+        const [x,y]=map([a.x+i*going,a.y+i*rise,0]);
+        c.fillRect(x,y,going*s+.6,Math.max(0,r.h-y));
+      }
+      break;
+    }
     case 'sitting': sofa(c, map, s, J, 'back'); break;
     case 'typing': desk(c, map, s, J, t, 'back'); break;
     case 'stirring a pot': stove(c, map, s, J, t); shadow(c, map, s, J); break;

@@ -1,3 +1,4 @@
+import { grade, category } from './palette.js';
 // The cut: an editing agent at work on a public-domain film, Méliès' "A Trip to the Moon" (1902).
 // A scripted session, drawn: the brief, the agent indexing the footage into patch features, its tool calls,
 // the edits each call makes on the timeline, the person pausing it and changing its mind, and the finished cut.
@@ -12,8 +13,8 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const DIM = [169, 173, 176], LINE = [58, 64, 67];
 const SANS = '"Helvetica Neue", Inter, Arial, sans-serif', MONO = '"JetBrains Mono", ui-monospace, monospace', SERIF = '"Playfair Display", Georgia, serif';
 // Calm tints for feature channels and tracks. Orange stays for the one action.
-const FEAT = [[165, 228, 214], [150, 172, 208], [188, 170, 206], [214, 198, 160], [168, 192, 150], [204, 166, 178], [140, 192, 204], [206, 204, 192]];
-const VOICE = [150, 172, 208], MUSIC = [168, 192, 150];
+const FEAT = [[165, 228, 214], [150, 172, 208], [188, 170, 206], [214, 198, 160], [168, 192, 150], [204, 166, 178], [140, 192, 204], [206, 204, 192]].map(c=>grade(c));
+const VOICE = FEAT[1], MUSIC = FEAT[4];
 
 /* ── Footage: frames from the film, loaded once ── */
 const NAMES = ['assembly', 'workshop', 'loading', 'cannon', 'send-off', 'approach', 'moon-face', 'landing', 'earthrise', 'dream', 'snow', 'caves', 'selenites', 'king', 'escape', 'fall', 'seabed', 'harbour', 'parade'];
@@ -40,7 +41,7 @@ const S = [
   { at: 7.2, k: 'pause' },
   { at: 7.5, k: 'you', text: '“Less of the scientists talking. More of the moon.”' },
   { at: 8.5, k: 'think', text: 'Cutting the talk down and looking for more moon.', tab: 'direction' },
-  { at: 9, k: 'call', fn: 'update_plan', args: '"assembly": keep the first 12s', out: '2 parts', op: 'split', tab: 'timeline' },
+  { at: 9, k: 'call', fn: 'update_plan', args: '"assembly": keep the first 4s', out: '2 parts', op: 'split', tab: 'timeline' },
   { at: 9.8, k: 'call', fn: 'update_plan', args: '"assembly": drop the rest', out: 'timeline 0:50', op: 'delete', tab: 'timeline' },
   { at: 10.6, k: 'call', fn: 'refine_clip', args: '"workshop", 10s to 4s', out: 'timeline 0:44', op: 'trim', tab: 'timeline' },
   { at: 11.5, k: 'call', fn: 'search_clips', args: '"creatures on the moon"', out: '3 matches  selenites 9:02  king 9:40  caves 8:30', q: ['selenites', 'king', 'caves'] },
@@ -48,7 +49,7 @@ const S = [
   { at: 13.3, k: 'call', fn: 'update_plan', args: 'add "selenites" after "landing", 8s', out: 'timeline 0:52', op: 'ins1', tab: 'timeline' },
   { at: 14.1, k: 'call', fn: 'update_plan', args: 'add "king" after "selenites", 8s', out: 'timeline 1:00', op: 'ins2', tab: 'timeline' },
   { at: 14.9, k: 'call', fn: 'compile_timeline', args: 'draft 2', out: 'crossfade into "landing"', op: 'xfade', tab: 'timeline' },
-  { at: 15.7, k: 'call', fn: 'narrate', args: 'same line, 2s earlier', out: 'voice 0:06 to 0:12', op: 'jcut', tab: 'timeline' },
+  { at: 15.7, k: 'call', fn: 'narrate', args: 'same line, 4s earlier', out: 'voice 0:06 to 0:12', op: 'jcut', tab: 'timeline' },
   { at: 16.5, k: 'call', fn: 'check_preview', args: 'draft 2', out: 'music dipped under the voice', op: 'duck', tab: 'timeline' },
   { at: 17.3, k: 'call', fn: 'reframe', args: '"9:16", follow the action', out: 'crops track each shot', op: 'reframe' },
   { at: 18.1, k: 'call', fn: 'export_timeline', args: '"fcpxml"', out: 'moon_trailer.fcpxml  1:00, editable', end: 1 },

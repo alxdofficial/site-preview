@@ -1,5 +1,5 @@
 // HALO figure: one person doing twelve everyday activities, as joint positions over time, and a
-// refined solid drawing of that body. Pure functions; nothing is mutated between calls.
+// silhouette mask for the lamp. Pure functions; nothing is mutated between calls.
 //
 // COORDINATES  metres. y up, x forward (the figure faces +x, the direction of travel), z toward the
 //   viewer (the left side is far, z < 0). Ground at y = 0. Body about 1.75 m tall. The pelvis stays
@@ -171,6 +171,17 @@ function gaitLeg(G, ph) {
 }
 function gaitPose(G, t) {
   const p = fract(t / G.T), R = gaitLeg(G, p), L = gaitLeg(G, fract(p + 0.5)), o = G.body(p);
+  // Arms trail the trunk. Elbow flexion and wrist extension peak after the shoulder.
+  const running=G===RUN, stair=G===CLIMB, wave=TAU*p;
+  const swing=Math.cos(wave-.28), trail=Math.cos(wave-.69);
+  const range=running?36:stair?15:21;
+  const centre=running?-19:stair?-4:-5;
+  o.aR=DEG*(centre-range*swing);o.aL=DEG*(centre+range*swing);
+  const bend=running?82:stair?29:23, amplitude=running?9:stair?8:12;
+  o.eR=DEG*(bend-amplitude*trail);o.eL=DEG*(bend+amplitude*trail);
+  o.w=-.09;
+  o.headA+=.014*Math.sin(wave*2-.55);
+  o.shrug=.006*Math.sin(wave*2-.76);
   const b = body(o);
   const aR = [R.a[0], R.a[1], G.footZ], aL = [L.a[0], L.a[1], -G.footZ];
   const kR = legIK(b.hipR, aR), kL = legIK(b.hipL, aL);
@@ -183,13 +194,13 @@ const WALK = mkGait({
   phiS: 17 * DEG, sS: 0.16, sT: 0.5, phiE: -48 * DEG, phiPow: 2.2,
   swing: [[0.25, -0.30, 0.235, -32], [0.52, -0.02, 0.150, -6], [0.80, 0.27, 0.125, 10]],
   body: (p) => {
-    const c1 = Math.cos(TAU * p), ca = Math.cos(TAU * (p - 0.04));
+    const c1 = Math.cos(TAU * p);
     return {
       py: 0.902 + 0.019 * Math.cos(TAU * 2 * (p - 0.31)), pz: 0.016 * Math.sin(TAU * p),
       yaw: 5 * DEG * c1, roll: 3.5 * DEG * Math.sin(TAU * 2 * p - 0.6) * 0.5 + 3 * DEG * Math.sin(TAU * p),
       lean: (4 + 1.2 * Math.cos(TAU * 2 * (p - 0.1))) * DEG, syaw: -7 * DEG * c1, side: -0.012 * Math.sin(TAU * p),
       headA: 0.07 + 0.01 * Math.cos(TAU * 2 * p),
-      aL: (1 + 19 * ca) * DEG, aR: (1 - 19 * ca) * DEG, eL: (14 + 22 * Math.max(0, ca)) * DEG, eR: (14 + 22 * Math.max(0, -ca)) * DEG, g: 0.1,
+      g: 0.1,
     };
   },
 });
@@ -198,13 +209,12 @@ const RUN = mkGait({
   phiS: 5 * DEG, sS: 0.12, sT: 0.42, phiE: -56 * DEG, phiPow: 1.8,
   swing: [[0.22, -0.40, 0.44, -62], [0.47, -0.12, 0.50, -34], [0.72, 0.24, 0.30, -6], [0.88, 0.275, 0.165, 2]],
   body: (p) => {
-    const c1 = Math.cos(TAU * p), ca = Math.cos(TAU * (p - 0.03));
+    const c1 = Math.cos(TAU * p);
     return {
       px: 0.02, py: 0.884 - 0.034 * Math.cos(TAU * 2 * (p - 0.18)), pz: 0.012 * Math.sin(TAU * p),
       yaw: 7 * DEG * c1, roll: 3 * DEG * Math.sin(TAU * p), lean: (10 + 1.5 * Math.cos(TAU * 2 * (p - 0.2))) * DEG,
       syaw: -11 * DEG * c1, headA: 0.1 + 0.03 * Math.cos(TAU * 2 * (p - 0.2)),
-      aL: (6 + 34 * ca) * DEG, aR: (6 - 34 * ca) * DEG,
-      eL: (84 + 8 * Math.max(0, ca) - 16 * Math.max(0, -ca)) * DEG, eR: (84 + 8 * Math.max(0, -ca) - 16 * Math.max(0, ca)) * DEG, g: 0.16, w: 0.2,
+      g: 0.16,
     };
   },
 });
@@ -213,12 +223,12 @@ const CLIMB = mkGait({
   phiS: 0, sS: 0.1, sT: 0.58, phiE: -22 * DEG, phiPow: 1.8,
   swing: [[0.13, -0.16, 0.21, -30], [0.32, -0.10, 0.34, -26], [0.56, 0.07, 0.39, -12], [0.8, 0.18, 0.32, -3]],
   body: (p) => {
-    const c1 = Math.cos(TAU * p), ca = Math.cos(TAU * (p - 0.05));
+    const c1 = Math.cos(TAU * p);
     return {
       px: -0.01, py: 0.95 + 0.012 * Math.cos(TAU * 2 * (p - 0.42)), pz: 0.02 * Math.sin(TAU * (p - 0.05)),
       yaw: 5 * DEG * c1, roll: 3 * DEG * Math.sin(TAU * p), lean: (11 + 2.5 * Math.cos(TAU * 2 * (p - 0.05))) * DEG, syaw: -5 * DEG * c1,
       headA: 0.05,
-      aL: (4 + 13 * ca) * DEG, aR: (4 - 13 * ca) * DEG, eL: (20 + 12 * Math.max(0, ca)) * DEG, eR: (20 + 12 * Math.max(0, -ca)) * DEG, g: 0.12,
+      g: 0.12,
     };
   },
 });
@@ -403,9 +413,26 @@ export function pose(activity, t) {
   }
 }
 
-export function blend(a, b, k) {
-  const o = {};
-  for (const key in a) { const p = a[key], q = b[key] || p; o[key] = [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k]; }
+// Interpolate directions around the parent joint. Straight position blends collapse
+// the shin or forearm when a new activity starts with the opposite limb extended.
+const tree=[['pelvis','neck'],['neck','head'],['pelvis','chest']];
+for(const side of ['L','R']){
+  for(const chain of [['pelvis','hip','knee','ankle','toe'],['neck','shoulder','elbow','wrist','hand']]){
+    for(let i=1;i<chain.length;i++)tree.push([chain[i-1]+(i>1?side:''),chain[i]+side]);
+  }
+}
+export function blend(a,b,k){
+  if(k<=0)return a;
+  if(k>=1)return b;
+  const o={pelvis:a.pelvis.map((x,j)=>lerp(x,b.pelvis[j],k))};
+  for(const [root,end] of tree){
+    const u=add3(a[end],a[root],-1),v=add3(b[end],b[root],-1);
+    const r=Math.hypot(...u),t=Math.hypot(...v);
+    const ang=Math.acos(clamp((u[0]*v[0]+u[1]*v[1]+u[2]*v[2])/(r*t),-1,1));
+    const f=ang<.0001?1-k:Math.sin(ang*(1-k))/Math.sin(ang);
+    const g=ang<.0001?k:Math.sin(ang*k)/Math.sin(ang);
+    o[end]=o[root].map((x,j)=>x+lerp(r,t,k)*(u[j]*f/r+v[j]*g/t));
+  }
   return o;
 }
 
@@ -430,28 +457,38 @@ function screenForward(map, pw, ps, v, u) {
   let fx = q[0] - ps[0], fy = q[1] - ps[1]; const d = fx * u[0] + fy * u[1]; fx -= d * u[0]; fy -= d * u[1];
   const fl = Math.hypot(fx, fy) || 1; return [fx / fl, fy / fl];
 }
-const shade = (bg, ink, w) => `rgb(${Math.round(bg[0] + (ink[0] - bg[0]) * w)},${Math.round(bg[1] + (ink[1] - bg[1]) * w)},${Math.round(bg[2] + (ink[2] - bg[2]) * w)})`;
-
+// This is an alpha mask. Its colour comes from the light and paper, not a costume.
 export function drawFigure(c, J, map, C, opts = {}) {
-  const s = opts.scale || 200, bg = C.ground || [30, 34, 36];
-  const ink = opts.tint ? [lerp(C.ink[0], opts.tint[0], 0.3), lerp(C.ink[1], opts.tint[1], 0.3), lerp(C.ink[2], opts.tint[2], 0.3)] : C.ink;
-  const P = {}; for (const k in J) P[k] = map(J[k]);
-  const col = { farArm: shade(bg, ink, 0.28), farLeg: shade(bg, ink, 0.36), torso: shade(bg, ink, 0.7), hair: shade(bg, ink, 0.62), head: shade(bg, ink, 0.8), nearLeg: shade(bg, ink, 0.7), nearArm: shade(bg, ink, 0.92), gap: shade(bg, ink, 0.48) };
-
-  const arm = (sd, fill, g = 0) => {
-    c.fillStyle = fill;
-    capsule(c, P['wrist' + sd], P['hand' + sd], R_HAND[0] * s + g, R_HAND[1] * s + g);
-    capsule(c, P['elbow' + sd], P['wrist' + sd], R_FORE[0] * s + g, R_FORE[1] * s + g);
-    capsule(c, P['shoulder' + sd], P['elbow' + sd], R_UPPER[0] * s + g, R_UPPER[1] * s + g);
+  const s = opts.scale || 200, P={};
+  for(const k in J) P[k]=map(J[k]);
+  const col={farArm:'rgba(0,0,0,.76)',farLeg:'rgba(0,0,0,.8)',nearLeg:'#111',nearArm:'#111',torso:'#111',head:'#111',hair:'#111'};
+  const mid=(x,y,t)=>[lerp(x[0],y[0],t),lerp(x[1],y[1],t)];
+  const arm=(sd,fill,g=0)=>{
+    const near=sd==='R', A=P['shoulder'+sd],B=P['elbow'+sd],D=P['wrist'+sd],H=P['hand'+sd];
+    c.fillStyle=fill;
+    capsule(c,A,B,.049*s+g,.035*s+g);
+    capsule(c,B,D,.036*s+g,.024*s+g);
+    capsule(c,D,H,.026*s+g,.024*s+g);
+    c.fillStyle=fill;
+    capsule(c,A,mid(A,B,.48),.068*s+g,.057*s+g);
   };
-  const leg = (sd, fill) => {
-    const A = J['ankle' + sd], T = J['toe' + sd];
-    const phi = Math.atan2(T[1] - A[1], T[0] - A[0]) - TOE0, h = rot(HEELJ, phi);
-    const heel = map([A[0] + h[0], A[1] + h[1], A[2]]);
-    c.fillStyle = fill;
-    capsule(c, heel, P['toe' + sd], R_FOOT[0] * s, R_FOOT[1] * s);
-    capsule(c, P['knee' + sd], P['ankle' + sd], R_SHIN[0] * s, R_SHIN[1] * s);
-    capsule(c, P['hip' + sd], P['knee' + sd], R_THIGH[0] * s, R_THIGH[1] * s);
+  const leg=(sd,fill)=>{
+    const near=sd==='R', A=J['ankle'+sd],T=J['toe'+sd];
+    const hip=P['hip'+sd],knee=P['knee'+sd],ankle=P['ankle'+sd];
+    const phi=Math.atan2(T[1]-A[1],T[0]-A[0])-TOE0;
+    c.fillStyle=fill;
+    capsule(c,hip,knee,.082*s,.05*s);
+    capsule(c,knee,ankle,.045*s,.029*s);
+    capsule(c,mid(knee,ankle,.26),ankle,.051*s,.029*s);
+    capsule(c,hip,mid(hip,knee,.52),.092*s,.073*s);
+    // Rotate the trainer about the measured heel or toe contact.
+    c.save();c.translate(...ankle);c.rotate(-phi);c.scale(s,s);
+    c.fillStyle=fill;
+    c.beginPath();c.moveTo(-.055,-.013);c.lineTo(.027,-.013);
+    c.bezierCurveTo(.066,.034,.154,.018,.168,.062);
+    c.quadraticCurveTo(.16,.088,.088,.085);c.lineTo(-.055,.085);c.closePath();c.fill();
+    c.fillRect(-.055,.06,.151,.022);
+    c.restore();
   };
 
   arm('L', col.farArm);
@@ -468,9 +505,9 @@ export function drawFigure(c, J, map, C, opts = {}) {
     const pts = [];
     for (const [tt, fr] of PROFILE) pts.push(pt(tt, fr));
     for (let i = PROFILE.length - 1; i >= 0; i--) pts.push(pt(PROFILE[i][0], -PROFILE[i][2]));
-    c.fillStyle = col.torso;
+    c.fillStyle = col.head;
     capsule(c, pn, [pn[0] + (P.head[0] - pn[0]) * 0.55, pn[1] + (P.head[1] - pn[1]) * 0.55], R_NECK * s, R_NECK * 0.9 * s);
-    c.beginPath();
+    c.fillStyle=col.torso; c.beginPath();
     const n = pts.length;
     c.moveTo(pts[0][0], pts[0][1]);
     for (let i = 0; i < n; i++) {
@@ -487,16 +524,19 @@ export function drawFigure(c, J, map, C, opts = {}) {
     const f = screenForward(map, J.head, H, [J.head[0] - J.neck[0], J.head[1] - J.neck[1]], [ux, uy]);
     const a = Math.atan2(f[1], f[0]);
     const at = (fo, uo) => [H[0] + (f[0] * fo + ux * uo) * s, H[1] + (f[1] * fo + uy * uo) * s];
-    c.fillStyle = col.head;
-    let q = at(0.036, -0.056); c.beginPath(); c.ellipse(q[0], q[1], 0.06 * s, 0.047 * s, a, 0, TAU); c.fill();
-    q = at(0, 0); c.beginPath(); c.ellipse(q[0], q[1], 0.096 * s, 0.11 * s, a, 0, TAU); c.fill();
-    // Hair: the back and crown of the same skull, a shade darker.
-    c.save(); c.clip();
-    q = at(-0.05, 0.035); c.fillStyle = col.hair; c.beginPath(); c.ellipse(q[0], q[1], 0.1 * s, 0.112 * s, a + 0.35, 0, TAU); c.fill();
+    c.save();c.translate(...H);c.rotate(a);c.scale(s,s);
+    c.fillStyle=col.head;c.beginPath();c.moveTo(-.077,0);
+    c.bezierCurveTo(-.1,-.135,.08,-.13,.085,-.025);
+    c.lineTo(.105,.014);c.lineTo(.086,.022);c.quadraticCurveTo(.085,.092,.051,.096);
+    c.quadraticCurveTo(-.03,.096,-.077,0);c.fill();
+    c.fillStyle=col.hair;c.beginPath();c.moveTo(-.072,.06);
+    c.bezierCurveTo(-.145,-.036,-.08,-.15,.026,-.121);
+    c.quadraticCurveTo(.082,-.12,.096,-.067);
+    c.quadraticCurveTo(.065,-.038,.012,-.047);
+    c.lineTo(-.012,.018);c.closePath();c.fill();
     c.restore();
   }
 
-  // The near arm sits in front of the body, set off by a faint crease.
-  arm('R', col.gap, Math.max(0.6, 0.007 * s));
+  // The near arm is opaque where the two silhouettes overlap.
   arm('R', col.nearArm);
 }

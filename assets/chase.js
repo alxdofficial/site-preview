@@ -1,3 +1,4 @@
+import { grade, category } from './palette.js';
 // Motion-compensated drone detection, drawn.
 // Left (or top): what the hunter's camera records while it banks, climbs and changes speed over fields,
 // dirt, a road and trees. Inside the lens: each point's motion minus the camera's own motion; what is left
@@ -16,7 +17,8 @@ const GROUND = [], COL = [];
 // Outside the lens a streak mixes its own colour with the colour of its direction on screen: 12 hue steps per material.
 const hsl2rgb = (h, s, l) => { const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return [0, 8, 4].map((n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))))); };
 const TINT = new Map();
-const tint = (col, bin) => { let row = TINT.get(col); if (!row) { const m = hex(col); row = Array.from({ length: 12 }, (_, j) => { const f = hsl2rgb(j * 30 + 15, .5, .6); return `rgb(${m.map((v, i) => Math.round(v * .5 + f[i] * .5))})`; }); TINT.set(col, row); } return row[bin]; };
+const arrows = Array.from({length:36},(_,i)=>rgba(category(hsl2rgb(i%18*20+10,i>=18?.56:.44,i>=18?.68:.58)),i>=18?.95:.6));
+const tint = (col, bin) => { let row = TINT.get(col); if (!row) { const m = hex(col); row = Array.from({ length: 12 }, (_, j) => { const f = category(hsl2rgb(j * 30 + 15, .5, .6)); return `rgb(${m.map((v, i) => Math.round(v * .5 + f[i] * .5))})`; }); TINT.set(col, row); } return row[bin]; };
 const add = (x, y, z, col) => { GROUND.push([x, y, z]); COL.push(col); };
 for (let i = 0; i < 9400; i++) {
   const y = rnd(i, 2) ** 1.5 * DEPTH, x = (rnd(i, 1) - .5) * (110 + y * 1.6), off = x - road(y);
@@ -199,7 +201,7 @@ export function chase(c, w, h, t, read, C, box, lensAt) {
       if (m > 1.6 && labels < 140 && ci >= 0 && ci < F.lab.length && !F.lab[ci]) { F.lab[ci] = 1; labels++; c.fillStyle = flow(rx, ry, 80, .9 * fade); c.fillText((m / DT).toFixed(1), tx + (ux >= 0 ? 4 : -30), ty + (uy >= 0 ? 6 : -6)); }
     }
     c.fillStyle = rgba(C.ink, .3); c.fill(dot); c.lineJoin = 'round';
-    for (let i = 0; i < 36; i++) { const hi = i >= 18; c.strokeStyle = `hsla(${(i % 18) * 20 + 10},${hi ? 56 : 44}%,${hi ? 68 : 58}%,${hi ? .95 : .6})`; c.lineWidth = hi ? 1.5 : 1.1; c.stroke(P[i]); }
+    for (let i = 0; i < 36; i++) { const hi = i >= 18; c.strokeStyle = arrows[i]; c.lineWidth = hi ? 1.5 : 1.1; c.stroke(P[i]); }
     c.textBaseline = 'alphabetic';
   }
   // The target: its trail on screen, a motion ghost in the raw view, the quad itself, brackets in the lens.

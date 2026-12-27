@@ -1,3 +1,4 @@
+import { grade, category } from './palette.js';
 // HALO correcting its own zero-shot mistakes, from real data: the paper's case study (Shoaib, right-pocket phone,
 // every unlabelled data sample in the memory bank). Each dot is one data sample at its t-SNE position (display only),
 // coloured by the activity HALO names now: filled when right, a hollow ring when wrong. The picture steps through zero-shot
@@ -18,14 +19,14 @@ function col(rgb, a) { const i = Math.round(cl(a) * 100); let r = SC.get(rgb); i
 
 /* ── One muted hue per activity, near the candidate hues in worn.js. Stairs up and down sit far apart on purpose. ── */
 // cycling, jogging, sitting, standing, walking, walking downstairs, walking upstairs
-const BASE = [[232, 128, 122], [236, 204, 102], [198, 174, 146], [146, 166, 188], [104, 166, 240], [84, 208, 166], [206, 128, 224]];
+const BASE = [[232, 128, 122], [236, 204, 102], [198, 174, 146], [146, 166, 188], [104, 166, 240], [84, 208, 166], [206, 128, 224]].map(category);
 const DOT = BASE.map((b) => mix(b, GROUND, .2)), LIT = BASE.map((b) => mix(b, WHITE, .3)), RING = BASE.map((b) => mix(b, WHITE, .1));
 const TAGS = ['Cycling', 'Jogging', 'Sitting', 'Standing', 'Walking', 'Downstairs', 'Upstairs'];
 const STEPS = ['Zero-shot', 'Pass 1', 'Pass 2', 'Pass 3'];
 
 /* ── Data: fetched on import; nothing draws until it arrives ── */
 let D = null;
-fetch(new URL('./stairs.json', import.meta.url)).then((r) => r.json()).then((j) => {
+export const ready = fetch(new URL('./stairs.json', import.meta.url)).then((r) => r.json()).then((j) => {
   const n = j.n, X = new Float32Array(n), Y = new Float32Array(n), T = new Uint8Array(n), P = j.pred.map(() => new Uint8Array(n));
   for (let i = 0; i < n; i++) { X[i] = j.x[i] / 1000; Y[i] = j.y[i] / 1000; T[i] = +j.truth[i]; for (let s = 0; s < P.length; s++) P[s][i] = +j.pred[s][i]; }
   const wrong = P.map((p) => { let w = 0; for (let i = 0; i < n; i++) if (p[i] !== T[i]) w++; return w; });
