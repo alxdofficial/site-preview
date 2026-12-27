@@ -3,7 +3,7 @@ import { worn } from './worn.js';
 import { cut } from './cut.js';
 import { chase, prey, viewRect } from './chase.js';
 import { shimmer } from './shimmer.js';
-import { mass, clearMass, feel, fallText } from './gravity.js';
+import { mass, clearMass, feel, fallText, press } from './gravity.js';
 import './menu.js';
 
 const root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)').matches, $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -26,7 +26,7 @@ $$('.btn').forEach((b) => {
 
 /* ── Plates: one clock, one lens per picture ── */
 const plates = $$('[data-plate]').map((el, i) => ({ el, i, kind: el.dataset.plate, cv: el.querySelector('canvas'), src: document.createElement('canvas'), ring: el.querySelector('.lens'), area: el.closest('[data-lens-area]') ?? el, x: 0, y: 0, tx: null, ty: null, seen: false, dirty: true }));
-const io = new IntersectionObserver((es) => es.forEach((e) => { plates.find((p) => p.el === e.target).seen = e.isIntersecting; }), { rootMargin: '80px' });
+const io = new IntersectionObserver((es) => es.forEach((e) => { plates.find((p) => p.el === e.target).seen = e.isIntersecting; }), { rootMargin: '320px' });
 function fit(p) { const r = p.el.getBoundingClientRect(), d = Math.min(devicePixelRatio, 2); p.w = r.width; p.h = r.height; p.d = d; const W = Math.round(p.w * d), H = Math.round(p.h * d); if (p.cv.width !== W || p.cv.height !== H) { p.cv.width = W; p.cv.height = H; } if (p.src.width !== W || p.src.height !== H) { p.src.width = W; p.src.height = H; p.done = 0; } p.dirty = true; }
 const ro = new ResizeObserver((es) => es.forEach((e) => fit(plates.find((p) => p.el === e.target))));
 plates.forEach((p) => {
@@ -60,7 +60,11 @@ function frame(ms) {
   // Read every picture's place on the screen before anything is written.
   for (const p of plates) p.rect = p.seen ? p.el.getBoundingClientRect() : null;
   for (const p of plates) {
-    if (!p.seen || p.el.dataset.off === '1' || (still && !p.dirty)) continue; p.dirty = false; clearMass();
+    if (!p.seen || p.el.dataset.off === '1' || (still && !p.dirty)) continue;
+    const show = () => { if (!still) press(p.cv, p.rect, p.ov ? [p.cv, p.ov] : [p.cv], p.el.closest('.stage') ? +getComputedStyle(p.el).opacity : 1); };
+    // Still off the screen, showing at most as a squashed sliver: keep its last frame instead of painting a new one.
+    if (p.drawn && !p.dirty && (p.rect.bottom < 0 || p.rect.top > innerHeight)) { show(); continue; }
+    p.dirty = false; clearMass();
     // The chase has read-outs beside its camera view; its lens stays on the view.
     const V = p.kind === 'chase' ? viewRect(p.w, p.h) : { x: 0, y: 0, w: p.w, h: p.h };
     const R = p.kind === 'chase' ? Math.min(420, Math.max(110, Math.min(V.w, V.h) * .4)) : Math.min(320, Math.max(innerWidth < 761 ? 66 : 88, Math.min(V.w, V.h) * .27)), band = false;
@@ -85,7 +89,7 @@ function frame(ms) {
       const im = p.el.querySelector('img'); if (im?.complete && im.naturalWidth) {
         p.mix ??= document.createElement('canvas'); const m = p.mix; if (m.width !== p.src.width || m.height !== p.src.height) { m.width = p.src.width; m.height = p.src.height; }
         const c = m.getContext('2d'), z = Math.max(m.width / im.naturalWidth, m.height / im.naturalHeight), iw = im.naturalWidth * z, ih = im.naturalHeight * z;
-        c.drawImage(im, (m.width - iw) / 2, (m.height - ih) / 2, iw, ih); c.save(); c.beginPath(); c.arc(p.x * d, p.y * d, R * d, 0, 7); c.clip(); c.drawImage(p.src, 0, 0); c.restore();
+        c.drawImage(im, (m.width - iw) / 2, (m.height - ih) / 2, iw, ih); c.save(); c.beginPath(); c.arc(p.x * d, p.y * d, R * d, 0, 7); c.clip(); c.drawImage(p.src, 0, 0); c.restore(); im.style.opacity = 0;
       }
     } else if (p.kind === 'replay') {
       if (!p.gl) continue; const s = replay; if (s.play && !s.hold) s.u = (s.u + (ms - (s.last ?? ms)) / 1000 / p.gl.info.seconds) % 1; s.last = ms; p.gl.setPose(s.u); s.on?.();
@@ -101,7 +105,8 @@ function frame(ms) {
     }
     // Every picture passes through the same shimmer on its way to the screen.
     if (p.ring) mass.ring = [p.x, p.y, R];
-    shimmer(p.kind === 'register' && p.mix ? p.mix : p.src, p.cv, t, d, p.i, 1, still ? null : p.rect);
+    shimmer(p.kind === 'register' && p.mix ? p.mix : p.src, p.cv, t, d, p.i);
+    p.drawn = true; show();
   }
   requestAnimationFrame(frame);
 }
