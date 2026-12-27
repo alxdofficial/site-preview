@@ -3,6 +3,7 @@
 // coloured by the activity HALO names now: filled when right, a hollow ring when wrong. The picture steps through zero-shot
 // and three Memory Bank Refinement passes; weights never change. Zero-shot calls walking downstairs "upstairs";
 // the passes give that cluster back its own colour.
+import { rod } from './gravity.js';
 const SHOW_COUNTS = true; // Alex has not cleared paper numbers for the site yet: when true, the misclassified count shows beside the steps.
 
 const TAU = Math.PI * 2;
@@ -180,6 +181,8 @@ export function stairs(c, w, h, t, inLens, C) {
     }
   }
   c.globalAlpha = 1;
+  // The recolouring front is a line of mass crossing the cloud.
+  if (moving && !reset) { const x = w * (.02 + .96 * u); rod(x, h * .2, x, h * .93, 7, Math.min(150, w * .16), Math.min(1, u / .12, (1 - u) / .12)); }
   // Names of the activities, in their own colour, so a cluster wearing another's colour shows it.
   for (const g of L.tags) tag(c, TAGS[g.a], g.x, g.y, sz, .82, LIT[g.a]);
   // The steps: a quiet tick each, the current one filling while it holds, like the bars on the contents page.

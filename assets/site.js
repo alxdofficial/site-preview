@@ -3,6 +3,7 @@ import { worn } from './worn.js';
 import { cut } from './cut.js';
 import { chase, prey, viewRect } from './chase.js';
 import { shimmer } from './shimmer.js';
+import { mass, clearMass, feel, fallText } from './gravity.js';
 import './menu.js';
 
 const root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)').matches, $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -55,9 +56,11 @@ function rigs(p, cam, build) {
 
 const replay = { u: .06, play: !still, az: -1.15, el: .55, dist: 2, from: null, to: null, k: 1, cam: null };
 function frame(ms) {
-  const t = still ? 6 : ms / 1000;
+  const t = still ? 6 : ms / 1000; feel(); if (!still) fallText();
+  // Read every picture's place on the screen before anything is written.
+  for (const p of plates) p.rect = p.seen ? p.el.getBoundingClientRect() : null;
   for (const p of plates) {
-    if (!p.seen || p.el.dataset.off === '1' || (still && !p.dirty)) continue; p.dirty = false;
+    if (!p.seen || p.el.dataset.off === '1' || (still && !p.dirty)) continue; p.dirty = false; clearMass();
     // The chase has read-outs beside its camera view; its lens stays on the view.
     const V = p.kind === 'chase' ? viewRect(p.w, p.h) : { x: 0, y: 0, w: p.w, h: p.h };
     const R = p.kind === 'chase' ? Math.min(420, Math.max(110, Math.min(V.w, V.h) * .4)) : Math.min(320, Math.max(innerWidth < 761 ? 66 : 88, Math.min(V.w, V.h) * .27)), band = false;
@@ -78,7 +81,12 @@ function frame(ms) {
     } else if (p.kind === 'register') {
       if (!p.gl) continue; const cam = p.gl.info.cams.find((c) => c.name === p.el.dataset.cam); p.gl.setPose(+p.el.dataset.u);
       if (!p.done || p.dw !== p.src.width) { p.gl.draw(fromPhoto(cam), { ink: [1, 1, 1], lens: [0, 0], R: 1, size: .0105, full: 1 }); p.done = 1; p.dw = p.src.width; }
-      p.cv.style.clipPath = `circle(${R}px at ${p.x}px ${p.y}px)`;
+// The photo and the rebuilt view go into one picture, so the photo's light can bend round the lens too.
+      const im = p.el.querySelector('img'); if (im?.complete && im.naturalWidth) {
+        p.mix ??= document.createElement('canvas'); const m = p.mix; if (m.width !== p.src.width || m.height !== p.src.height) { m.width = p.src.width; m.height = p.src.height; }
+        const c = m.getContext('2d'), z = Math.max(m.width / im.naturalWidth, m.height / im.naturalHeight), iw = im.naturalWidth * z, ih = im.naturalHeight * z;
+        c.drawImage(im, (m.width - iw) / 2, (m.height - ih) / 2, iw, ih); c.save(); c.beginPath(); c.arc(p.x * d, p.y * d, R * d, 0, 7); c.clip(); c.drawImage(p.src, 0, 0); c.restore();
+      }
     } else if (p.kind === 'replay') {
       if (!p.gl) continue; const s = replay; if (s.play && !s.hold) s.u = (s.u + (ms - (s.last ?? ms)) / 1000 / p.gl.info.seconds) % 1; s.last = ms; p.gl.setPose(s.u); s.on?.();
       const free = orbit([.45, 0, .1], s.dist * (p.w < p.h ? 1.12 : 1), s.az, s.el, 1.12); let view = free;
@@ -88,11 +96,12 @@ function frame(ms) {
       const paint = PAINT[p.kind]; if (!paint) { p.dirty = true; continue; } const c = p.src.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, p.w, p.h);
       // Pictures without a lens are drawn once, as the model's reading.
       if (!p.ring) paint(c, p.w, p.h, t, true, C, [0, p.w]);
-      else { paint(c, p.w, p.h, t, false, C); c.save(); c.beginPath(); band ? c.rect(p.x - RR, 0, RR * 2, p.h) : c.arc(p.x, p.y, R, 0, 7); c.clip(); c.clearRect(0, 0, p.w, p.h);
+      else { paint(c, p.w, p.h, t, false, C); clearMass(); c.save(); c.beginPath(); band ? c.rect(p.x - RR, 0, RR * 2, p.h) : c.arc(p.x, p.y, R, 0, 7); c.clip(); c.clearRect(0, 0, p.w, p.h);
         paint(c, p.w, p.h, t, true, C, [p.x - RR, p.x + RR], [p.x, p.y, R]); c.restore(); }
     }
     // Every picture passes through the same shimmer on its way to the screen.
-    shimmer(p.src, p.cv, t, d, p.i);
+    if (p.ring) mass.ring = [p.x, p.y, R, false];
+    shimmer(p.kind === 'register' && p.mix ? p.mix : p.src, p.cv, t, d, p.i, 1, still ? null : p.rect);
   }
   requestAnimationFrame(frame);
 }

@@ -2,6 +2,7 @@
 // In each, a body moves, its sensors stream as coloured blocks, each window is encoded into a token that lands
 // in an empty memory bank, looks back at its nearest neighbours, and Memory Bank Refinement passes flip
 // wrong first guesses until the candidate bars settle on the right name. Weights never change.
+import { rod, gate } from './gravity.js';
 const TAU = Math.PI * 2;
 const hash = (i, k = 0) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 const cl = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -322,7 +323,7 @@ function strips(c, T, box, C, sz, fade, tok) {
   const encW = Math.max(26, Math.min(56, bw * .1)), gx1 = x0 + bw - encW, gw = gx1 - x0, pw = gw / (SPAN / (PD / R));
   const tag2 = Math.max(11, sz - 1), headH = Math.round(tag2 * 1.75), gapD = Math.max(10, sz * 1.1), devH = (bh - gapD * (devs.length - 1)) / devs.length;
   const X = (time) => gx1 - (T - time) / SPAN * gw;
-  let fTop = Infinity, fBot = -Infinity;
+  const mouths = []; let fTop = Infinity, fBot = -Infinity;
   for (let d = 0; d < devs.length; d++) {
     const dv = devs[d], rows = CMP ? 3 : dv.ch, top = y0 + d * (devH + gapD), gTop = top + headH, rib = Math.max(3, Math.min(5, devH * .03)), gH = devH - headH - rib - 3, gG = rows > 3 ? Math.max(3, gH * .05) : 0, rh = (gH - gG - (rows - 1) * 1.5) / rows, gHu = gH;
     // Only the device's name; how dense its trace is shows its rate.
@@ -358,12 +359,15 @@ function strips(c, T, box, C, sz, fade, tok) {
     }
     // The window being read now: the last two seconds.
     const wx = X(T - 2); c.strokeStyle = col(C.read, .85 * fade * ss(.9, 1.5, td)); c.lineWidth = 1.2; c.beginPath(); c.roundRect(wx - 2, gTop - 3, gx1 - wx + 1, gHu + 6, 3); c.stroke();
+    // Each device's stream falls into the encoder on the right and out of memory on the left.
+    gate(x0, gTop - 4, gw + 1, gHu + 8 + rib, gw * .3, .8, 1); mouths.push([gTop + (gHu + rib) / 2, (gHu + 8 + rib) / 2 / 3.4]);
     fTop = Math.min(fTop, gTop - 3); fBot = Math.max(fBot, gTop + gHu + 3);
   }
   // The encoder: every device's window funnels into one token.
   const tc = Math.max(5, Math.min(10, encW * .2)), tx = x0 + bw - tc - 1, tyc = (fTop + fBot) / 2, tH = tc * 8 + 7;
   const on = fade * ss(.9, 1.5, td); c.fillStyle = col(C.read, .06 * on); c.strokeStyle = col(C.read, .4 * on); c.lineWidth = 1;
-  c.beginPath(); c.moveTo(gx1 + 3, fTop); c.lineTo(tx - 4, tyc - tH / 2 - 4); c.lineTo(tx - 4, tyc + tH / 2 + 4); c.lineTo(gx1 + 3, fBot); c.closePath(); c.fill(); c.stroke();
+// Light paths carry on from the mouth of each device's fall into the one token.
+  c.beginPath(); for (const [cy, hh] of mouths) for (const sg of [-1, 1]) { const y0 = cy + sg * hh, y1 = tyc + sg * (tH / 2 + 3); c.moveTo(gx1 + 2, y0); c.quadraticCurveTo(lerp(gx1, tx, .55), lerp(y0, y1, .85), tx - 4, y1); } c.stroke();
   const W = bankOf(D).W, i = latest(W, td), nx = W[i + 1];
   if (nx) { const grow = ss(nx.at - STEP, nx.at, td); for (let j = 0; j < 8; j++) { c.fillStyle = col(EMB[Math.floor(nx.emb[j] * 31)], (.25 + .7 * grow) * fade); c.fillRect(tx, tyc - tH / 2 + j * (tc + 1), tc, tc * (j < 8 ? 1 : 0)); } }
   tok.x = tx + tc / 2; tok.y = tyc; tok.s = tc;
@@ -389,7 +393,7 @@ function bank(c, T, box, C, sz, fade, tok, ghost = false) {
   for (const P of PASSES) if (!ghost && td > P - .05 && td < P + SW + .45) {
     const u = cl((td - P) / SW), x = X(u), a = (1 - ss(P + SW, P + SW + .45, td)) * fade, gw2 = Math.min(bw * .14, x - x0);
     if (gw2 > 1) { const g = c.createLinearGradient(x - gw2, 0, x, 0); g.addColorStop(0, col(C.read, 0)); g.addColorStop(1, col(C.read, .09 * a)); c.fillStyle = g; c.fillRect(x - gw2, top, gw2, H); }
-    c.fillStyle = col(C.read, .7 * a); c.fillRect(x, top, 1, H);
+    c.fillStyle = col(C.read, .7 * a); c.fillRect(x, top, 1, H); rod(x, top, x, top + H, 6, Math.min(110, bw * .3), a * ss(0, .12, u));
   }
   // Faint links between each window and its nearest earlier neighbour, in the colour it carries.
   c.lineWidth = 1;

@@ -81,6 +81,6 @@
   .nav, .floor, .aura, .mega { display: none; } .rail { display: block; }
 }
 
-/* the putty mark beside the name: deep teal gap, eggshell shapes */
-.mark .logo { flex: none; width: .74em; height: .74em; transform: translateY(.05em); } .mark .logo rect { fill: rgb(var(--teal-deep)); } .mark .logo path { fill: var(--ink); }
+/* the putty mark beside the name: the page background shows through the gap */
+.mark .logo { flex: none; width: .74em; height: .74em; transform: translateY(.05em); } .mark .logo rect { fill: var(--ground); } .mark .logo path { fill: var(--ink); }
 .back .logo { display: inline-block; margin-right: .42em; vertical-align: baseline; transform: none; }
