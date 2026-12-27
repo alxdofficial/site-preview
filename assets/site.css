@@ -40,11 +40,11 @@ figcaption, .cap { font: 400 var(--cap)/1.5 var(--sans); color: var(--dim); } .m
 .issue { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 41fr) minmax(0, 59fr); }
 .issue .text { position: relative; z-index: 3; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: calc(var(--bar) + clamp(20px, 6svh, 90px)) 0 clamp(26px, 5svh, 60px) var(--m); pointer-events: none; } .issue .text > * { pointer-events: auto; }
 .issue h1 { font-size: min(6.7vw, 13.4svh); letter-spacing: -.035em; margin-left: -.03em; }
-.lede { font: 400 clamp(1.1rem, 1.2vw, 1.3rem)/1.46 var(--serif); max-width: 25em; margin-top: 1em; }
+.lede { font: 400 clamp(1.1rem, 1.2vw, 1.3rem)/1.46 var(--serif); max-width: 25em; margin-top: 1em; color: var(--dim); }
 .contents { list-style: none; padding: 0; align-self: flex-start; counter-reset: n; } .contents li { counter-increment: n; } .contents a { display: block; text-decoration: none; padding: .16em 0; font-size: min(2.5vw, 5svh); color: var(--dim); transition: color .3s; }
 .contents b { display: grid; grid-template-columns: 2.4rem 1fr; align-items: baseline; font: 400 1em/1.1 var(--serif); letter-spacing: -.028em; }
 .contents b::before { content: counter(n, decimal-leading-zero); font: 500 .78rem/1 var(--sans); letter-spacing: .04em; color: var(--dim); font-variant-numeric: tabular-nums; } .contents .sub { padding-left: 2.4rem; }
-.contents .sub { display: grid; grid-template-rows: 0fr; font: 400 1rem/1.5 var(--sans); color: var(--ink); opacity: 0; transition: grid-template-rows .55s var(--ease), opacity .4s; } .contents .sub > span { overflow: hidden; }
+.contents .sub { display: grid; grid-template-rows: 0fr; font: 400 1rem/1.5 var(--sans); color: var(--dim); opacity: 0; transition: grid-template-rows .55s var(--ease), opacity .4s; } .contents .sub > span { overflow: hidden; }
 .contents a[data-on] { color: var(--ink); } .contents a[data-on] .sub { grid-template-rows: 1fr; opacity: 1; }
 .stage { position: absolute; inset: 0 0 0 41%; } .stage [data-plate] { position: absolute; inset: var(--bar) 0 58px; opacity: 0; transition: opacity .6s; } .stage [data-plate].on { opacity: 1; }
 .stage [data-plate="rebuild"] { left: -6%; }

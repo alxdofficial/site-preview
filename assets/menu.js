@@ -4,7 +4,7 @@ const OUT = [['GitHub', 'https://github.com/alxdofficial'], ['LinkedIn', 'https:
 const list = (a) => `<ul>${a.map(([t, h]) => `<li><a href="${h}">${t}</a></li>`).join('')}</ul>`;
 const col = (cls, title, body) => `<div class="${cls}"><div class="eyebrow">${title}</div>${body}</div>`;
 const PANELS = {
-  about: col('lead', 'About', list([['Who I am', at('#about')], ['Where I’ve worked', at('#jobs')], ['Write to me', at('#write')]])) + col('', 'Elsewhere', list(OUT)) + col('', 'Now', `<p>PhD student in computer science at HKUST, in Hong Kong.</p><a class="cta" href="${at('#cv')}">Read the CV</a>`),
+  about: col('lead', 'About', list([['About me', at('#about')], ['Write to me', at('#write')]])) + col('', 'Elsewhere', list(OUT)) + col('', 'Now', `<p>PhD student in computer science at HKUST. Based in Hong Kong + Vancouver.</p><a class="cta" href="${at('#cv')}">Read the CV</a>`),
 };
 nav.insertAdjacentHTML('afterend', `<div class="floor"></div><div class="aura"></div><div class="mega">${Object.entries(PANELS).map(([k, h]) => `<div class="panel" id="panel-${k}" hidden>${h}</div>`).join('')}</div>`);
 

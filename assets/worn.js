@@ -507,6 +507,7 @@ let CMP = false; // small plates: fewer words, accelerometer rows only, no bars
 export function worn(c, w, h, t, read, C) {
   const T = t + OFF, [D, td] = where(T), fade = ss(0, .22, td) * (1 - ss(DL - .3, DL - .02, td));
   const a = w / h, sz = Math.round(cl(Math.min(w, h) * .026, 11, 13)), m = cl(Math.min(w, h) * .055, 14, 44), iw = w - m * 2, ih = h - m * 2;
+  if (iw < 60 || ih < 60) return; // too small to draw anything legible
   CMP = h < 430 && w < 760;
   const ws = CMP ? cl(Math.min(w * .07, h * .1), 22, 32) : cl(Math.min(w * .036, h * .075), 24, 54), headH = Math.round(ws * 1.02);
   // One inset on all four sides, one gutter between every pair of panels, across and down. Panels in a row share
