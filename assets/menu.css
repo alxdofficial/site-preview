@@ -45,7 +45,9 @@
 .rail[data-hidden]:not(:has(:focus-visible)) :is(.shade, .plate), .rail[data-hidden]:not(:has(:focus-visible)) ~ .sink { opacity: 0; }
 .top .rail[data-hidden]:not(:has(:focus-visible)) ~ .ledge { display: none; }
 /* The open menu's plume is near black, so the strip goes with it. */
-.top:has(.rail[data-open]) { --under-rgb: 5, 6, 6; }
+.top:has(.rail[data-open]) { --under-rgb: 2, 3, 3; }
+/* One tone from the menu icon down into the bar: the icon's shadow is the strip's own colour there, so no line shows where they meet (Alex, 28 Dec). */
+.top:has(> .ledge) .shade { --aura: var(--under-rgb); }
 /* At the top of the home page the project title sits here, and nothing scrolls under it yet. */
 [data-page=home] .top:not([data-scrolled]) .sink { opacity: 0; }
 
