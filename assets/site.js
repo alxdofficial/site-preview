@@ -58,7 +58,7 @@ function frame(ms) {
     if (!p.seen || p.el.dataset.off === '1' || (still && !p.dirty)) continue; p.dirty = false;
     // The chase has read-outs beside its camera view; its lens stays on the view.
     const V = p.kind === 'chase' ? viewRect(p.w, p.h) : { x: 0, y: 0, w: p.w, h: p.h };
-    const R = p.kind === 'chase' ? Math.min(420, Math.max(110, Math.min(V.w, V.h) * .4)) : Math.min(320, Math.max(88, Math.min(V.w, V.h) * .27)), band = false;
+    const R = p.kind === 'chase' ? Math.min(420, Math.max(110, Math.min(V.w, V.h) * .4)) : Math.min(320, Math.max(innerWidth < 761 ? 66 : 88, Math.min(V.w, V.h) * .27)), band = false;
     // Nobody touching it: the lens wanders by itself.
     let ix = p.w * (.5 + .27 * Math.sin(t * .27 + p.i)), iy = p.h * (.5 + .17 * Math.sin(t * .41 + p.i * 2)); if (p.kind === 'chase') { const a = prey(p.w, p.h, t - .4); ix = a[0] + Math.sin(t * .5) * R * .3; iy = a[1] + Math.cos(t * .37) * R * .25; }
     if (p.el.dataset.at) { const [ax, ay] = p.el.dataset.at.split(',').map(Number); ix = p.w * (ax + .05 * Math.sin(t * .3)); iy = p.h * (ay + .05 * Math.cos(t * .37)); }

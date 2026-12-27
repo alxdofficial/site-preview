@@ -71,6 +71,9 @@ const place = (snap) => { let x = 0; const o = {}; for (const [k, n, l] of snap)
 
 /* ── Text: wrap once per font and width, then reveal character by character ── */
 const wraps = new Map();
+// Line breaks are cached, so drop them when a web font arrives: breaks measured with the
+// fallback font run past the edge once the wider real font draws them.
+if (typeof document !== 'undefined' && document.fonts) document.fonts.addEventListener('loadingdone', () => wraps.clear());
 function wrap(c, text, font, maxW) {
   const key = font + '|' + Math.round(maxW) + '|' + text; let r = wraps.get(key); if (r) return r;
   c.font = font; const words = text.split(' '), out = []; let line = '';
