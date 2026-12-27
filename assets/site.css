@@ -2,7 +2,7 @@
 @property --mx { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
 :root {
   color-scheme: dark;
-  --ground-rgb: 30, 34, 36; --ink-rgb: 252, 250, 245; --read-rgb: 165, 228, 214; --answer-rgb: 255, 174, 117; --teal: 165, 228, 214; --orange: 255, 174, 117;
+  --ground-rgb: 30, 34, 36; --ink-rgb: 252, 250, 245; --read-rgb: 165, 228, 214; --answer-rgb: 255, 174, 117; --teal: 165, 228, 214; --teal-deep: 51, 94, 87; --orange: 255, 174, 117;
   --dim: #A9ADB0; --line: #3A4043; --press: #1E2224; --glow: .4;
  
   --serif: "Playfair Display", Georgia, serif; --mono: "JetBrains Mono", ui-monospace, monospace; --sans: "Helvetica Neue", Inter, Arial, sans-serif;
