@@ -38,9 +38,9 @@ mega.addEventListener('focusout', (e) => { if (e.relatedTarget && !mega.contains
 
 /* Phone bar */
 const I = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const ICON = { house: '<path d="M3 10.5 12 3l9 7.5V21H3V10.5Z"/><path d="M9 21v-6h6v6"/>', mail: '<path d="M3 5h18v14H3z"/><path d="m3 6 9 7 9-7"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>', page: '<path d="M6 3h9l4 4v14H6z"/><path d="M10 12h5M10 16h5"/>' };
-const ROWS = [['user', 'About', at('#about')], ['page', 'CV', at('#cv')]];
-top.insertAdjacentHTML('beforeend', `<nav class="rail" aria-label="Main, phone"><div class="plate"></div><div class="shade"></div><div class="veil"></div><ul class="column" id="column">${ROWS.map(([i, t, h]) => `<li><a href="${h}">${I(ICON[i])}<span>${t}</span></a></li>`).join('')}</ul><div class="keys"><a href="index.html" aria-label="Home"${home ? ' aria-current="page"' : ''}>${I(ICON.house)}</a><a href="${at('#write')}" aria-label="Write to me">${I(ICON.mail)}</a><button type="button" aria-label="Menu" aria-expanded="false" aria-controls="column"><span class="burger"><i></i><i></i><i></i></span></button></div></nav>`);
+const ICON = { mail: '<path d="M3 5h18v14H3z"/><path d="m3 6 9 7 9-7"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>', page: '<path d="M6 3h9l4 4v14H6z"/><path d="M10 12h5M10 16h5"/>' };
+const ROWS = [['user', 'About', at('#about')], ['page', 'CV', at('#cv')], ['mail', 'Email me', at('#write')]];
+top.insertAdjacentHTML('beforeend', `<nav class="rail" aria-label="Main, phone"><div class="plate"></div><div class="shade"></div><div class="veil"></div><ul class="column" id="column">${ROWS.map(([i, t, h]) => `<li><a href="${h}">${I(ICON[i])}<span>${t}</span></a></li>`).join('')}</ul><div class="keys"><button type="button" aria-label="Menu" aria-expanded="false" aria-controls="column"><span class="burger"><i></i><i></i><i></i></span></button></div></nav>`);
 const rail = top.querySelector('.rail'), burger = rail.querySelector('button'), column = rail.querySelector('.column');
 function tap(on) {
   if (on) {

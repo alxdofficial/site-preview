@@ -114,17 +114,18 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
   /* Upright phones only (sideways phones under 761px also match this block). Kept last so these win. */
   @media (orientation: portrait) {
     html { scroll-padding-top: 20px; }
-    /* Home: name, picture, bars and list fill one screen; the picture takes what is left, and the list ends above the thumb bar. */
-    .issue .who { padding-top: clamp(16px, 3.5svh, 30px); } .issue h1 { font-size: min(18.6vw, 9.8svh); } .lede { font-size: min(.95rem, 4.3vw); line-height: 1.5; margin-top: .9em; text-wrap: balance; } .stage { flex: 1 1 0; min-height: 210px; max-height: 61.8svh; }
+    /* Home: name, picture, bars and list fill one screen; the picture takes what is left, and the titles share the last row with the thumb bar. */
+    .issue .who { padding-top: clamp(28px, 7.4svh, 76px); } .issue h1 { font-size: min(18.6vw, 9.8svh); } .lede { font-size: min(.95rem, 4.3vw); line-height: 1.5; margin-top: .9em; text-wrap: balance; } .stage { flex: 1 1 0; min-height: 210px; max-height: 61.8svh; }
     .stage [data-plate], .stage [data-plate="rebuild"] { inset: 16px 0 38px; } .cycle .ticks { bottom: 16px; }
     .contents { padding: 10px var(--m) calc(82px + env(safe-area-inset-bottom)); } .contents a { font-size: 1.34rem; padding: 4px 0; }
     /* Touch phones: one title at a time. Spare height goes above the picture, so the picture, its bars and its title sit together at the foot of the screen, apart from the name.
-       The four titles stand in a sideways strip under the bars; the one playing is lit, the next peeks in faded at the right edge, and a swipe moves between them. */
-    .cycle .issue .who { padding-bottom: clamp(16px, 2.8svh, 28px); } .cycle .stage { margin-top: auto; }
-    .cycle .contents { --peek: 46px; --gutter: 26px; --fade: linear-gradient(90deg, transparent, #000 var(--m), #000 calc(100% - var(--m) - var(--peek)), rgba(0, 0, 0, .42) calc(100% - var(--m) - var(--peek) + var(--gutter)), transparent);
-      position: relative; display: flex; gap: var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-padding-inline: var(--m); padding: 0 calc(var(--m) + var(--peek)) 0 var(--m); margin-bottom: calc(84px + env(safe-area-inset-bottom)); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
-    .cycle .contents::-webkit-scrollbar { display: none; } .cycle .contents li { flex: 0 0 calc(100vw - 2 * var(--m) - var(--peek)); scroll-snap-align: start; scroll-snap-stop: always; }
-    .cycle .contents a { height: 100%; font-size: min(1.2rem, calc((100vw - 86px) / 16.4)); padding: 16px 0 8px; -webkit-tap-highlight-color: transparent; } .cycle .contents b { display: block; line-height: 1.08; } .cycle .contents b::before { content: none; }
+       The four titles stand in a sideways strip under the bars; a swipe moves between them.
+       The strip shares the bottom row with the menu button: title on the left, button on the right (--keys is its width). */
+    .cycle .issue .who { padding-bottom: clamp(26px, 5.3svh, 60px); } .cycle .stage { margin-top: auto; }
+    .cycle .contents { --keys: 66px; --fade: linear-gradient(90deg, transparent, #000 var(--m), #000 calc(100% - 14px), transparent);
+      position: relative; display: flex; gap: 26px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-padding-left: var(--m); padding: 0 0 0 var(--m); margin: 14px var(--keys) calc(16px + env(safe-area-inset-bottom)) 0; -webkit-mask-image: var(--fade); mask-image: var(--fade); }
+    .cycle .contents::-webkit-scrollbar { display: none; } .cycle .contents li { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+    .cycle .contents a { display: grid; align-content: center; height: 52px; font-size: clamp(15px, calc((100vw - 104px) / 16.4), 1.2rem); padding: 0; -webkit-tap-highlight-color: transparent; } .cycle .contents b { display: block; line-height: 1.14; text-wrap: balance; } .cycle .contents b::before { content: none; }
     .issue + .f-rebuild { padding-top: 24px; }
     /* The chase caption explains the circle, so on one column it sits under the picture like every other caption. */
     .f-chase { display: flex; flex-direction: column; } .f-chase .row, .f-chase .row > div { display: contents; } .f-chase figcaption { order: 1; margin: 12px var(--m) 0; } .f-chase h2 { order: 2; margin: 30px var(--m) .34em; } .f-chase .row p { order: 3; margin-left: var(--m); margin-right: var(--m); } .f-chase .btn.more { order: 4; align-self: flex-start; margin-left: calc(var(--m) - 18px); }

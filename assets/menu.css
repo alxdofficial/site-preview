@@ -32,15 +32,17 @@
 .panel p { font: 400 16px/1.5 var(--serif); color: var(--dim); max-width: 24ch; margin-bottom: 14px; } .panel .cta { border-bottom: 1px solid rgba(var(--ink-rgb), .35); padding: 3px 0 1px; } .panel .cta:hover { border-color: var(--answer); }
 
 /* Phone bar: held in the thumb corner, lit from below, gone while you read down */
-.rail { display: none; position: fixed; right: 10px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 148px; height: 52px; z-index: 40; transition: translate .36s var(--out); }
+.rail { display: none; position: fixed; right: 10px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 60px; height: 52px; z-index: 40; transition: translate .36s var(--out); }
 /* Only keyboard focus keeps it up: a tapped key keeps focus on Android, which would pin the bar over the page. */
 .rail[data-hidden]:not(:has(:focus-visible)) { translate: 0 calc(100% + 40px); }
 /* At rest: a strip of page colour (plate) and a black aura (shade) whose darkest point sits under the burger.
    Neither changes size when the menu opens, so nothing has to be re-blurred or re-masked mid-animation. */
-.rail .shade, .rail .plate { position: absolute; left: -360px; right: -28px; bottom: -200px; pointer-events: none; --hx: 94.8%; --hy: calc(100% - 226px); }
+.rail .shade, .rail .plate { position: absolute; left: -200px; right: -28px; bottom: -200px; pointer-events: none; --hx: 90.3%; --hy: calc(100% - 226px); }
 .rail .plate { z-index: 1; height: 296px; background: var(--ground);
   -webkit-mask: linear-gradient(to top, #000 55%, rgba(0,0,0,.82) 72%, rgba(0,0,0,.52) 86%, rgba(0,0,0,.2) 95%, transparent), linear-gradient(to right, transparent, rgba(0,0,0,.3) 35%, rgba(0,0,0,.7) 65%, #000 88%); -webkit-mask-composite: source-in;
   mask: linear-gradient(to top, #000 55%, rgba(0,0,0,.82) 72%, rgba(0,0,0,.52) 86%, rgba(0,0,0,.2) 95%, transparent), linear-gradient(to right, transparent, rgba(0,0,0,.3) 35%, rgba(0,0,0,.7) 65%, #000 88%); mask-composite: intersect; }
+/* At the top of the home page the project title shares this row, so nothing is laid over it. */
+[data-page=home] .top:not([data-scrolled]) .plate { opacity: 0; } .rail .plate { transition: opacity .3s var(--out); }
 .rail .shade { z-index: 2; height: 308px; filter: blur(10px);
   background: radial-gradient(ellipse 38% 60% at var(--hx) var(--hy), rgba(var(--aura), .95), rgba(var(--aura), .65) 25%, rgba(var(--aura), .24) 55%, transparent), linear-gradient(to top, rgba(var(--aura), .25), rgba(var(--aura), .16) 40%, rgba(var(--aura), .09) 75%, transparent);
   -webkit-mask: linear-gradient(to top, #000 55%, rgba(0,0,0,.7) 78%, rgba(0,0,0,.3) 92%, transparent), linear-gradient(to right, transparent, rgba(0,0,0,.25) 25%, rgba(0,0,0,.65) 60%, #000 88%); -webkit-mask-composite: source-in;
@@ -56,8 +58,6 @@
 .keys > * { position: relative; flex: 0 0 44px; height: 52px; display: grid; place-items: center; border: 0; padding: 0; background: none; color: var(--dim); cursor: pointer; transition: opacity .22s var(--out), translate .22s var(--out), color .18s, visibility 0s; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 .keys > [aria-current], .keys > [aria-expanded=true], .keys > [data-press] { color: var(--ink); }
 @media (hover: hover) { .keys > *:hover { color: var(--ink); } }
-/* Home and mail fade out first, then hide; hiding them at once (as before) cut the fade. */
-.rail[data-open] .keys > a { opacity: 0; translate: 0 2px; pointer-events: none; visibility: hidden; transition: opacity .22s var(--out), translate .22s var(--out), color .18s, visibility 0s .22s; }
 /* Press: the Unify button grammar in ink, a soft oval of light that grows to fill the key, and the icon gives a little. */
 .keys > *::before { content: ""; position: absolute; inset: 4px 0; background: radial-gradient(ellipse closest-side, rgba(var(--ink-rgb), .17), rgba(var(--ink-rgb), .1) 55%, rgba(var(--ink-rgb), .05)); opacity: 0; transform: scale(.55, .4); border-radius: 50%; transition: opacity .26s cubic-bezier(.2,.6,.2,1), transform .26s cubic-bezier(.2,.6,.2,1), border-radius .26s cubic-bezier(.2,.6,.2,1); pointer-events: none; }
 .keys > [data-press]::before { opacity: 1; transform: none; border-radius: 0; }
