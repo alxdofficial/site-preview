@@ -495,7 +495,7 @@ export function worn(c, w, h, t, read, C) {
   const ws = cl(Math.min(w * .036, h * .075), 24, 54), headH = Math.max(11, sz - 1) * 1.5 + ws * 1.2;
   let L;
   if (a >= 2.9) {
-    const g = cl(iw * .02, 12, 28), c1 = iw * .2, c2 = iw * .2, c3 = iw * .32, c4 = iw - c1 - c2 - c3 - 3 * g;
+    const g = cl(iw * .02, 12, 28), c1 = iw * .25, c2 = iw * .18, c3 = iw * .28, c4 = iw - c1 - c2 - c3 - 3 * g;
     L = { scene: [m, m, c1, ih], head: [m + c1 + g, m, c2, headH], bars: [m + c1 + g, m + headH + 6, c2, ih - headH - 6], strips: [m + c1 + c2 + 2 * g, m, c3, ih], bank: [m + c1 + c2 + c3 + 3 * g, m, c4, ih] };
   } else if (a >= 1.6) {
     const g = cl(iw * .025, 14, 36), c1 = iw * .33, c2 = iw * .32, c3 = iw - c1 - c2 - 2 * g, bk = ih * .62;

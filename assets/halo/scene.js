@@ -148,6 +148,11 @@ export function drawBackdrop(c, rect, activity, t, travelled, C) {
   if (OUTDOOR[k]) outdoor(c, rect, pr, t, travelled || 0, k);
   else if (k === 'stairs') stairwell(c, rect, pr, t);
   else room(c, rect, pr, t, k, activity);
+  // A soft vignette so the setting settles into the page ground at its edges.
+  const gnd = (C && C.ground) || [30, 34, 36], vx = rect.x + rect.w * 0.45, vy = rect.y + rect.h * 0.5;
+  const v = c.createRadialGradient(vx, vy, Math.min(rect.w, rect.h) * 0.32, vx, vy, Math.hypot(rect.w, rect.h) * 0.6);
+  v.addColorStop(0, col(gnd, 0)); v.addColorStop(1, col(gnd, 0.55));
+  c.fillStyle = v; c.fillRect(rect.x, rect.y, rect.w, rect.h);
   c.restore();
 }
 
@@ -671,7 +676,7 @@ function desk(c, map, s, J, t, layer) {
   const leg = (x, z) => box(c, map, x, x + 0.04, 0, h - th, z, z + 0.04, dark, dark, dark);
   if (layer === 'front') { leg(x0 + 0.03, zn - 0.06); leg(x1 - 0.07, zn - 0.06); return; }
   // Desk lamp glow first, so the chair and desk sit in it.
-  const ax = x1 - 0.12, base = map([ax, h, -0.32]), elbow = map([ax - 0.1, h + 0.3, -0.32]), head = map([ax + 0.04, h + 0.42, -0.32]);
+  const ax = x1 - 0.08, base = map([ax, h, -0.36]), elbow = map([ax - 0.06, h + 0.3, -0.36]), head = map([ax - 0.16, h + 0.4, -0.36]);
   const lg = c.createRadialGradient(head[0], head[1] + 0.12 * s, 0, head[0], head[1] + 0.12 * s, 0.55 * s);
   lg.addColorStop(0, col(PAL.glow, 0.15)); lg.addColorStop(1, col(PAL.glow, 0));
   c.fillStyle = lg; c.fillRect(head[0] - 0.6 * s, head[1] - 0.45 * s, 1.2 * s, 1.2 * s);
@@ -781,16 +786,16 @@ function vanity(c, map, s, J, t) {
   const K = REF.sink, h = K.height, x0 = K.front, x1 = K.front + 0.62, bx = K.basin, zm = -0.42;
   const o = map([0, 0, 0]), oz = map([0, 0, zm]), sh = (o[0] - oz[0]) / s; // keep the mirror over the basin on screen
   const mx0 = bx - 0.22 + sh, mx1 = bx + 0.26 + sh;
-  c.fillStyle = col(PAL.frame); fillPoly(c, [map([mx0, 1.2, zm]), map([mx1, 1.2, zm]), map([mx1, 1.86, zm]), map([mx0, 1.86, zm])]);
-  const mi = [map([mx0 + 0.03, 1.23, zm]), map([mx1 - 0.03, 1.23, zm]), map([mx1 - 0.03, 1.83, zm]), map([mx0 + 0.03, 1.83, zm])];
+  c.fillStyle = col(PAL.frame); fillPoly(c, [map([mx0, 1.14, zm]), map([mx1, 1.14, zm]), map([mx1, 1.7, zm]), map([mx0, 1.7, zm])]);
+  const mi = [map([mx0 + 0.03, 1.17, zm]), map([mx1 - 0.03, 1.17, zm]), map([mx1 - 0.03, 1.67, zm]), map([mx0 + 0.03, 1.67, zm])];
   const g = c.createLinearGradient(mi[3][0], mi[3][1], mi[1][0], mi[1][1]);
   g.addColorStop(0, col([66, 74, 76])); g.addColorStop(0.5, col([80, 88, 90])); g.addColorStop(1, col([60, 68, 70]));
   c.fillStyle = g; fillPoly(c, mi);
   c.strokeStyle = 'rgba(255,255,255,0.07)'; c.lineWidth = Math.max(1, s * 0.03);
-  seg(c, map([mx0 + 0.1, 1.36, zm]), map([mx0 + 0.26, 1.66, zm]));
-  c.lineWidth = Math.max(0.6, s * 0.012); seg(c, map([mx0 + 0.2, 1.33, zm]), map([mx0 + 0.3, 1.52, zm]));
+  seg(c, map([mx0 + 0.1, 1.3, zm]), map([mx0 + 0.25, 1.58, zm]));
+  c.lineWidth = Math.max(0.6, s * 0.012); seg(c, map([mx0 + 0.2, 1.27, zm]), map([mx0 + 0.3, 1.46, zm]));
   // A small light above the mirror.
-  const lt = map([(mx0 + mx1) / 2, 1.93, zm]);
+  const lt = map([(mx0 + mx1) / 2, 1.77, zm]);
   const lg = c.createRadialGradient(lt[0], lt[1], 0, lt[0], lt[1], 0.45 * s);
   lg.addColorStop(0, col(PAL.glow, 0.14)); lg.addColorStop(1, col(PAL.glow, 0));
   c.fillStyle = lg; c.fillRect(lt[0] - 0.5 * s, lt[1] - 0.5 * s, s, s);
