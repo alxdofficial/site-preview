@@ -47,7 +47,8 @@ function attach(o, low) {
     o[kept] = at.map((y) => ({ offset: Math.min(1, (y - y0) / (y1 - y0)), transform: pose(o, y, low, end) }));
   }
   const range = low ? [`cover ${-D}px`, `cover ${Z + o.h}px`] : [`cover calc(100% - ${o.eh + Z}px)`, `cover calc(100% + ${D - (o.eh - o.h)}px)`];
-  try { o.run = o.el.animate(o[kept], { timeline: new ViewTimeline({ subject: o.el, axis: 'block' }), rangeStart: range[0], rangeEnd: range[1], fill: 'none', easing: 'linear' }); } catch (e) { console.warn('edge', e.message); }
+  // The inset must be given: left out, the browser takes the page's scroll-padding (the menu's height) as the edge and everything bends too early.
+  try { o.run = o.el.animate(o[kept], { timeline: new ViewTimeline({ subject: o.el, axis: 'block', inset: '0px 0px' }), rangeStart: range[0], rangeEnd: range[1], fill: 'none', easing: 'linear' }); } catch (e) { console.warn('edge', e.message); }
 }
 const detach = (o) => { o.run?.cancel(); o.run = null; };
 const owner = new WeakMap(), half = (key, rootMargin) => new IntersectionObserver((es) => es.forEach((e) => {
