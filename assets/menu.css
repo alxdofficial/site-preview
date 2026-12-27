@@ -50,7 +50,8 @@
 [data-page=home] .top:not([data-scrolled]) .sink { opacity: 0; }
 
 /* Phone bar: held in the thumb corner, lit from below, gone while you read down */
-.rail { display: none; position: fixed; right: 10px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 60px; height: 52px; z-index: 40; transition: translate .36s var(--out); }
+/* Bright, bold and on the page margin, so nobody misses it (Alex, 28 Dec): 24px lines whose right end meets --m. */
+.rail { display: none; position: fixed; right: calc(var(--m) - 18px); bottom: calc(16px + env(safe-area-inset-bottom)); width: 60px; height: 52px; z-index: 40; transition: translate .36s var(--out); }
 /* Only keyboard focus keeps it up: a tapped key keeps focus on Android, which would pin the bar over the page. */
 .rail[data-hidden]:not(:has(:focus-visible)) { translate: 0 calc(100% + 40px); }
 /* At rest: a strip of page colour (plate) and a black aura (shade) whose darkest point sits under the burger.
@@ -82,11 +83,11 @@
 .keys > * > * { position: relative; transition: transform .26s cubic-bezier(.2,.6,.2,1); }
 .keys > [data-press] > * { transform: scale(.88); }
 .rail svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.burger { position: relative; width: 20px; height: 20px; } .burger i { position: absolute; left: 2px; right: 2px; height: 1.6px; border-radius: 1px; background: currentColor; transition: transform .28s var(--out), opacity .16s; } .burger i:nth-child(1) { top: 5px; } .burger i:nth-child(2) { top: 9.2px; } .burger i:nth-child(3) { top: 13.4px; }
-[aria-expanded=true] .burger i:nth-child(1) { transform: translateY(4.2px) rotate(45deg); } [aria-expanded=true] .burger i:nth-child(2) { opacity: 0; transform: scaleX(0); } [aria-expanded=true] .burger i:nth-child(3) { transform: translateY(-4.2px) rotate(-45deg); }
+.burger { position: relative; width: 26px; height: 26px; color: var(--ink); } .burger i { position: absolute; left: 1px; right: 1px; height: 2px; border-radius: 1px; background: currentColor; transition: transform .28s var(--out), opacity .16s; } .burger i:nth-child(1) { top: 4px; } .burger i:nth-child(2) { top: 12px; } .burger i:nth-child(3) { top: 20px; }
+[aria-expanded=true] .burger i:nth-child(1) { transform: translateY(8px) rotate(45deg); } [aria-expanded=true] .burger i:nth-child(2) { opacity: 0; transform: scaleX(0); } [aria-expanded=true] .burger i:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
 /* The column grows to its measured height (--col-h), so the reveal runs the full .32s both ways;
    growing to a whole screen height showed the rows in the first frames and stalled on close. */
-.column { position: absolute; right: 0; bottom: 52px; width: 240px; z-index: 3; list-style: none; padding: 0 14px; overflow: hidden; max-height: 0; visibility: hidden; transition: max-height .32s var(--out), visibility 0s .32s; } .rail[data-open] .column { max-height: min(var(--col-h, 360px), calc(100svh - 90px)); visibility: visible; transition-delay: 0s; } .rail[data-open][data-tall] .column { overflow-y: auto; }
+.column { position: absolute; right: 0; bottom: 52px; width: 240px; z-index: 3; list-style: none; padding: 0 12px; overflow: hidden; max-height: 0; visibility: hidden; transition: max-height .32s var(--out), visibility 0s .32s; } .rail[data-open] .column { max-height: min(var(--col-h, 360px), calc(100svh - 90px)); visibility: visible; transition-delay: 0s; } .rail[data-open][data-tall] .column { overflow-y: auto; }
 .column a { position: relative; display: flex; justify-content: flex-end; align-items: center; gap: 13px; min-height: 45px; padding: 0 6px; font: 400 18px/1.2 var(--serif); letter-spacing: -.005em; text-decoration: none; color: var(--ink); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; touch-action: manipulation; }
 /* Press: Unify's faint row wash, feathered on the left so it never shows a box edge over the page. */
 .column a::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to left, rgba(var(--ink-rgb), .085) 35%, rgba(var(--ink-rgb), 0)); opacity: 0; transition: opacity .26s cubic-bezier(.2,.6,.2,1); pointer-events: none; }
