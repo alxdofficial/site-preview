@@ -114,19 +114,19 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
   @media (orientation: portrait) {
     html { scroll-padding-top: 20px; }
     /* Home: name, picture, bars and list fill one screen; the picture takes what is left, and the list ends above the thumb bar. */
-    .issue .who { padding-top: 30px; } .lede { text-wrap: balance; } .stage { flex: 1 1 auto; min-height: 210px; max-height: calc(122vw + 30px); }
+    .issue .who { padding-top: 30px; } .lede { font-size: min(.95rem, 4.3vw); line-height: 1.5; margin-top: .9em; text-wrap: balance; } .stage { flex: 1 1 auto; min-height: 210px; max-height: calc(122vw + 30px); }
     .stage [data-plate], .stage [data-plate="rebuild"] { inset: 0 0 30px; } .cycle .ticks { bottom: 12px; }
     .contents { padding: 10px var(--m) calc(82px + env(safe-area-inset-bottom)); } .contents a { font-size: 1.34rem; padding: 4px 0; }
     /* Touch phones: one title at a time. Spare height goes above the picture, so the picture, its bars and its title sit together at the foot of the screen, apart from the name.
        The four titles stand in a sideways strip under the bars; the one playing is lit, the next peeks in faded at the right edge, and a swipe moves between them. */
-    .cycle .issue .who { padding-bottom: clamp(18px, 4.5svh, 48px); } .cycle .stage { margin-top: auto; }
+    .cycle .issue .who { padding-bottom: clamp(30px, 9.5svh, 96px); } .cycle .stage { margin-top: auto; }
     .cycle .contents { --peek: 46px; --gutter: 26px; --fade: linear-gradient(90deg, transparent, #000 var(--m), #000 calc(100% - var(--m) - var(--peek)), rgba(0, 0, 0, .42) calc(100% - var(--m) - var(--peek) + var(--gutter)), transparent);
       position: relative; display: flex; gap: var(--gutter); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-padding-inline: var(--m); padding: 0 calc(var(--m) + var(--peek)) 0 var(--m); margin-bottom: calc(84px + env(safe-area-inset-bottom)); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
     .cycle .contents::-webkit-scrollbar { display: none; } .cycle .contents li { flex: 0 0 calc(100vw - 2 * var(--m) - var(--peek)); scroll-snap-align: start; scroll-snap-stop: always; }
-    .cycle .contents a { height: 100%; font-size: 1.66rem; padding: 4px 0 8px; -webkit-tap-highlight-color: transparent; } .cycle .contents b { display: block; line-height: 1.08; } .cycle .contents b::before { content: none; }
+    .cycle .contents a { height: 100%; font-size: min(1.2rem, calc((100vw - 86px) / 16.4)); padding: 4px 0 8px; -webkit-tap-highlight-color: transparent; } .cycle .contents b { display: block; line-height: 1.08; } .cycle .contents b::before { content: none; }
     .issue + .f-rebuild { padding-top: 24px; }
     /* The chase caption explains the circle, so on one column it sits under the picture like every other caption. */
-    .f-chase { display: flex; flex-direction: column; } .f-chase .row, .f-chase .row > div { display: contents; } .f-chase figcaption { order: 1; margin: 12px var(--m) 0; } .f-chase h2 { order: 2; margin: 30px var(--m) .34em; } .f-chase .row p { order: 3; margin-left: var(--m); margin-right: var(--m); }
+    .f-chase { display: flex; flex-direction: column; } .f-chase .row, .f-chase .row > div { display: contents; } .f-chase figcaption { order: 1; margin: 12px var(--m) 0; } .f-chase h2 { order: 2; margin: 30px var(--m) .34em; } .f-chase .row p { order: 3; margin-left: var(--m); margin-right: var(--m); } .f-chase .btn.more { order: 4; align-self: flex-start; margin-left: calc(var(--m) - 18px); }
     .portrait { width: 76%; aspect-ratio: 4 / 5; }
   }
 }
@@ -186,7 +186,6 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
 /* Text that falls through the edge of the screen (gravity.js): letters of headings, words of paragraphs. */
 /* The lens draws its own ring of trapped light; the plain ring is only for browsers without WebGL. */
 .lens { border-color: transparent; } .no-bend .lens { border-color: var(--read); }
-/* Pictures squashed against the top and bottom of the screen are drawn here, on the page, under the text. */
 /* Pictures are stacks of bands and words are whole paragraphs; assets/gravity.js ties each to its place on the screen. */
 .banded { position: relative; overflow: visible !important; } [data-plate] canvas.band, .banded > canvas.band { position: absolute; inset: auto; left: 0; transform-origin: 0 0; pointer-events: none; visibility: hidden; } .banded.live > canvas.band { visibility: visible; } .banded.live > img, .banded.live > picture { opacity: 0; }
 .presses { transform-origin: 0 0; }
