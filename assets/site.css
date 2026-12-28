@@ -203,11 +203,9 @@ main .btn::before { width: calc(88% + 28% * var(--f)); height: calc(58% + 62% * 
 }
 @media (max-height: 500px) and (orientation: landscape) { .pic [data-plate] { height: 86svh; } }
 
-/* Text that falls through the edge of the screen (gravity.js): letters of headings, words of paragraphs. */
 /* The lens draws its own ring of trapped light; the plain ring is only for browsers without WebGL. */
 .lens { border-color: transparent; } .no-bend .lens { border-color: var(--read); }
-/* Pictures are stacks of bands and words are whole paragraphs; assets/gravity.js ties each to its place on the screen. */
+/* Each moving picture is copied onto one canvas (.band) by assets/gravity.js. */
 .banded { position: relative; overflow: visible !important; } [data-plate] canvas.band, .banded > canvas.band { position: absolute; inset: auto; left: 0; transform-origin: 0 0; pointer-events: none; visibility: hidden; } .banded.live > canvas.band { visibility: visible; } .banded.live > img, .banded.live > picture { opacity: 0; }
-.presses { transform-origin: 0 0; }
 /* A still picture of the 3D scene stands in until the live one is ready. It waits a moment, so quick connections never see it. */
 .poster { position: absolute; inset: 0; pointer-events: none; animation: poster .5s 1.4s both; } .poster img { width: 100%; height: 100%; object-fit: cover; } @keyframes poster { from { opacity: 0; } } .banded.live > .poster { opacity: 0; animation: none; }
