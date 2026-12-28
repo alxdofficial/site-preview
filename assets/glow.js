@@ -15,9 +15,10 @@ void main(){
   float f = clamp(F, 0., 1.), go = 1. - f, rush = 4. * f * go;
   // The cursor weakens the force on its own side: the empty middle moves away from it.
   vec2 to = M - c, dir = to / max(length(to), 1.); vec2 hole = c - dir * W * S * (f * vec2(.11, .2) + rush * vec2(.2, .1));
-  // r: 0 in the empty middle, 1 in the corners. Along an edge light has to travel further from its corner than up a side.
+  // r: 0 in the empty middle, 1 in the corners. Light runs along the edges more easily than it reaches inward.
   vec2 q = abs(p - hole) / (c + abs(hole - c)); vec2 e = (1. - q) * c * vec2(.5, 1.);
-  float r = 1. - length(max(e, 0.)) / length(c * vec2(.5, 1.));
+  float r = 1. - length(max(e, 0.)) / length(c * vec2(.5, 1.)); float deep = min(p.x, min(p.y, min(S.x - p.x, S.y - p.y))), rim = exp(-deep / 4.);
+  r += rim * .36 * f * (1. - r);
   // Once the force starts to give, the empty middle is a round pocket that closes, not a cross.
   r = mix(length((p - hole) / (c + abs(hole - c))) * .72, r, smoothstep(.72, 1., f));
   float ragged = fbm(p * vec2(.035, .06) + sd + vec2(T * .05, -T * .03)) - .5;
@@ -34,9 +35,13 @@ void main(){
   float L = wisp * .5 + ray * (.22 + .28 * wisp);
   // No two corners equally bright.
   float corner = mix(.62, 1., n(floor(p / c) * 3.7 + sd));
-  float rest = (.07 + .5 * L) * mix(1., corner, f) * (1. + W * .35), full = .87 + .1 * L;
+  float rest = (.07 + .5 * L) * mix(1., corner, f) * (1. + W * .35) * mix(1., .4 + 1. * rim, f), full = .87 + .1 * L;
+  // Light piles up where the force pins it: a thin bright layer on the walls, thickest in the corners and down the two sides.
+  float side = exp(-min(p.x, S.x - p.x) / 2.6), cap = exp(-min(p.y, S.y - p.y) / 2.6), nook = exp(-length(max(e, 0.)) / (S.y * .22));
+  float pile = f * f * smoothstep(0., .5, s) * (max(side, cap * .55) * (.35 + .65 * nook) + .5 * side * cap) * (.55 + .75 * L) * mix(.75, 1., corner);
+  rest += pile * .36;
   float a = mask * mix(rest, full, smoothstep(0., .85, go));
-  vec3 col = g * mix(1., .82 + .27 * L, go) + go * near * .3 * (1.02 - g);
+  vec3 col = g * mix(1., .82 + .27 * L, go) + go * near * .3 * (1.02 - g) + pile * .16 * (1.02 - g);
   a = mix(a, 1., A * .8); col = mix(col, g, A * .7) + (h(gl_FragCoord.xy) - .5) / 200.;
   a = clamp(a + go * near * .12 * mask, 0., 1.) * K; gl_FragColor = vec4(clamp(col, 0., 1.) * a, a);
 }`;
