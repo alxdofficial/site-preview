@@ -24,14 +24,7 @@ function scene3d(p) { if (p.gl !== undefined || !p.close) return; p.gl = null; D
 const tint = (n) => getComputedStyle(root).getPropertyValue(n).trim().split(/[ ,]+/).map(Number);
 const C = { ink: tint('--ink-rgb'), read: tint('--read-rgb'), answer: tint('--answer-rgb'), ground: tint('--ground-rgb') };
 
-/* ── Glow buttons, from Unify: the light trails the cursor a little, then settles ── */
-$$('.btn').forEach((b) => {
-  let raf = 0, tx = 50, ty = 50, tp = 0, cx = 50, cy = 50, cp = 0;
-  const tick = () => { const q = still ? 1 : .22; cx += (tx - cx) * q; cy += (ty - cy) * q; cp += (tp - cp) * (still ? 1 : .18); b.style.setProperty('--mx', cx.toFixed(2) + '%'); b.style.setProperty('--my', cy.toFixed(2) + '%'); b.style.setProperty('--prox', cp.toFixed(3)); raf = Math.abs(tx - cx) > .1 || Math.abs(ty - cy) > .1 || Math.abs(tp - cp) > .005 ? requestAnimationFrame(tick) : 0; };
-  const kick = () => { raf ||= requestAnimationFrame(tick); };
-  b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { tp = 1; kick(); } }); b.addEventListener('pointerleave', () => { tp = 0; tx = ty = 50; kick(); });
-  b.addEventListener('pointermove', (e) => { const r = b.getBoundingClientRect(); tx = (e.clientX - r.left) / r.width * 100; ty = (e.clientY - r.top) / r.height * 100; kick(); });
-});
+import './glow.js'; // the light in the buttons
 
 /* ── The email button copies the address. Without scripts, or if copying is refused, it opens a new message instead. ── */
 $$('[data-copy]').forEach((b) => {

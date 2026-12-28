@@ -1,5 +1,3 @@
-@property --prox { syntax: '<number>'; inherits: true; initial-value: 0; }
-@property --mx { syntax: '<percentage>'; inherits: true; initial-value: 50%; }
 :root {
   color-scheme: dark;
   --ground-rgb: 30, 34, 36; --deep-rgb: 18, 21, 23; --ink-rgb: 252, 250, 245; --read-rgb: 165, 228, 214; --answer-rgb: 255, 174, 117; --teal: 165, 228, 214; --orange: 255, 174, 117;
@@ -26,7 +24,7 @@ p { text-wrap: pretty; } .data { font: 400 .8rem/1.55 var(--mono); color: var(--
 .skip { position: fixed; left: 12px; top: -60px; z-index: 50; background: var(--ink); color: var(--ground); padding: 10px 16px; } .skip:focus { top: 12px; }
 
 /* Buttons are words with light behind them */
-.btn { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 10px 18px; border: 0; background: none; color: var(--ink); font: 500 1rem/1 var(--sans); letter-spacing: -.005em; text-decoration: none; cursor: pointer; --g: var(--teal); --mx: 50%; --my: 50%; --prox: 0; --px: 50%; --py: 50%; --press: 0; transition: color .22s cubic-bezier(.2,.6,.2,1), --press .26s cubic-bezier(.2,.6,.2,1); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.btn { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 10px 18px; border: 0; background: none; color: var(--ink); font: 500 1rem/1 var(--sans); letter-spacing: -.005em; text-decoration: none; cursor: pointer; --g: var(--teal); transition: color .22s cubic-bezier(.2,.6,.2,1); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .btn.commit { --g: var(--orange); }
 .btn .label { position: relative; z-index: 2; }
 /* The email button copies the address: two sheets turn into a tick, and the words say so for a moment. */
@@ -34,13 +32,13 @@ p { text-wrap: pretty; } .data { font: 400 .8rem/1.55 var(--mono); color: var(--
 .btn.copy svg { grid-area: 1 / 2; width: 1.05em; height: 1.05em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; } .btn.copy .sheets { transition: opacity .18s; } .btn.copy .tick { stroke-width: 2.4; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset .34s var(--ease), opacity .1s; }
 .btn.copy[data-copied] .was, .btn.copy[data-copied] .sheets { opacity: 0; } .btn.copy[data-copied] .was { translate: 0 -.5em; } .btn.copy[data-copied] .now { opacity: 1; translate: 0 0; } .btn.copy[data-copied] .tick { stroke-dashoffset: 0; opacity: 1; }
 .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-/* --prox is the mouse (site.js); --press is a touch (menu.js sets [data-press]): the oval grows to fill the button and its light centres on the finger. */
-.btn::before { content: ""; position: absolute; z-index: 1; left: 50%; top: 50%; translate: -50% -50%; --f: max(var(--prox), var(--press)); width: calc(60% + 56% * var(--f)); height: calc(36% + 84% * var(--f)); border-radius: calc(50% * (1 - var(--f)));
-  background: radial-gradient(ellipse at calc(50% + (var(--mx) - 50%) * var(--prox) + (var(--px) - 50%) * var(--press) * (1 - var(--prox))) calc(50% + (var(--my) - 50%) * var(--prox) + (var(--py) - 50%) * var(--press) * (1 - var(--prox))), rgba(var(--g), calc(var(--glow) + (1 - var(--glow)) * var(--f))) 0%, rgba(var(--g), calc(.2 + .7 * var(--prox) + .35 * var(--press) * (1 - var(--prox)))) 50%, rgba(var(--g), calc(.8 * var(--prox) + .3 * var(--press) * (1 - var(--prox)))) 100%); filter: blur(calc(7px - 5px * var(--f) - 2px * var(--press))); }
-@property --press { syntax: '<number>'; inherits: true; initial-value: 0; }
-.btn[data-press] { --press: 1; color: #1E2224; }
-@media (hover: hover) { .btn:hover { color: #1E2224; } }
-.btn:focus-visible { outline-offset: -2px; } .btn:not([data-press]):active::before { filter: none; background: rgb(var(--g)); } .btn:active { color: #1E2224; }
+/* Faint light in the corners, nothing in the middle; it fills the box under the cursor or a finger. glow.js replaces this with moving light where it can. */
+.btn::before { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: rgb(var(--g)); opacity: 0; transition: opacity .26s var(--ease); }
+.btn { background: radial-gradient(ellipse 26% 50% at 0 0, rgba(var(--g), .34), transparent), radial-gradient(ellipse 28% 52% at 100% 100%, rgba(var(--g), .3), transparent), radial-gradient(ellipse 22% 44% at 100% 0, rgba(var(--g), .18), transparent), radial-gradient(ellipse 20% 40% at 0 100%, rgba(var(--g), .2), transparent); }
+.btn > .light { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; display: none; } .lit .btn { background: none; } .lit .btn::before { display: none; } .lit .btn > .light { display: block; } .lit .btn, .lit .btn:is(:hover, :active, [data-press]) { color: var(--ink); transition: color .1s; } .lit .nav > .btn, .lit .nav > .btn:is(:hover, :active) { color: var(--answer); } .lit .btn[data-full], .lit .nav > .btn[data-full] { color: #1E2224; }
+.btn[data-press] { color: #1E2224; } .btn[data-press]::before { opacity: .9; }
+@media (hover: hover) { .btn:hover { color: #1E2224; } .btn:hover::before { opacity: .9; } }
+.btn:focus-visible { outline-offset: -2px; } .btn:active::before { opacity: 1; } .btn:active { color: #1E2224; }
 
 /* Pictures */
 [data-plate] { position: relative; overflow: clip; } [data-plate] canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -81,7 +79,7 @@ figcaption, .cap { font: 400 var(--cap)/1.5 var(--sans); color: var(--dim); } .m
 .about { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; padding: calc(var(--gap) * 1.15) var(--m) 0; align-items: start; } .portrait { grid-column: 1 / 5; aspect-ratio: 4 / 5; margin: 0; } .portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 .about > .bio { grid-column: 6 / 13; } .about h2 { font-size: clamp(2rem, calc(3.2 * var(--vw)), 5rem); line-height: 1.14; letter-spacing: -.02em; max-width: 17em; }
 .jobs { list-style: none; padding: 0; margin: clamp(30px, calc(3.2 * var(--vw)), 64px) 0 18px; scroll-margin-top: 120px; } .jobs li { display: grid; grid-template-columns: 8.6em 1fr; gap: 16px; padding: .5em 0; } .jobs .data { line-height: calc(1.55rem); } .jobs li > span + span { color: var(--dim); } .jobs strong { font-weight: 500; color: var(--ink); }
-.end { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 0 clamp(28px, calc(4 * var(--vw)), 96px); align-items: end; padding: calc(var(--gap) * 1.15) var(--m) clamp(28px, calc(3 * var(--vw)), 56px); } .end h2 { font-size: clamp(3rem, calc(9 * var(--vw)), 15rem); letter-spacing: -.04em; line-height: .98; margin-left: -.03em; } .end .links { display: flex; flex-wrap: wrap; margin: 20px 0 0; }
+.end { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 0 clamp(28px, calc(4 * var(--vw)), 96px); align-items: end; padding: calc(var(--gap) * 1.15) var(--m) clamp(28px, calc(3 * var(--vw)), 56px); } .end h2 { font-size: clamp(3rem, calc(9 * var(--vw)), 15rem); letter-spacing: -.04em; line-height: .98; margin-left: -.03em; } .end .links { display: flex; flex-wrap: wrap; gap: 8px clamp(8px, 1vw, 16px); margin: 20px 0 0; }
 
 /* Project page */
 .back { display: none; font: 400 1.35rem/1 var(--serif); letter-spacing: -.02em; text-decoration: none; }
@@ -181,11 +179,8 @@ input[type=range] { appearance: none; width: 100%; height: 44px; background: non
 
 /* ── Learn more: the halo is already half open at rest, so it reads as the way in. Greyed out when a project has no page yet. ── */
 .btn.more { --g: var(--teal); }
-/* At rest every glow fills its button and dies out just inside the box, so it starts on the margin and is never cut off in a straight line. */
 main .btn { padding-left: 16px; padding-right: 16px; }
-main .btn::before { width: calc(88% + 28% * var(--f)); height: calc(58% + 62% * var(--f)); filter: blur(calc(5px - 3px * var(--f) - 2px * var(--press))); }
-.btn.more::before { opacity: calc(.82 + .18 * var(--f)); }
-.btn.more[aria-disabled="true"] { color: var(--dim); opacity: .5; pointer-events: none; cursor: default; } .btn.more[aria-disabled="true"]::before { background: radial-gradient(ellipse, rgba(169,173,176,.22), rgba(169,173,176,0) 70%); }
+.btn.more[aria-disabled="true"] { color: var(--dim); opacity: .5; pointer-events: none; cursor: default; } .btn.more[aria-disabled="true"] { background: none; } .btn.more[aria-disabled="true"] > .light { display: none; }
 .feature .btn.more { margin-top: 22px; }
 
 /* ── Project brief: one picture, the idea, a second picture, the result ── */
@@ -209,3 +204,5 @@ main .btn::before { width: calc(88% + 28% * var(--f)); height: calc(58% + 62% * 
 .banded { position: relative; overflow: visible !important; } [data-plate] canvas.band, .banded > canvas.band { position: absolute; inset: auto; left: 0; transform-origin: 0 0; pointer-events: none; visibility: hidden; } .banded.live > canvas.band { visibility: visible; } .banded.live > img, .banded.live > picture { opacity: 0; }
 /* A still picture of the 3D scene stands in until the live one is ready. It waits a moment, so quick connections never see it. */
 .poster { position: absolute; inset: 0; pointer-events: none; animation: poster .5s 1.4s both; } .poster img { width: 100%; height: 100%; object-fit: cover; } @keyframes poster { from { opacity: 0; } } .banded.live > .poster { opacity: 0; animation: none; }
+/* The three ways to write stay on one row down to 360 px wide. */
+@media (max-width: 389px) { .end .links { gap: 5px; } .end .links .btn { padding-left: 12px; padding-right: 12px; } }
