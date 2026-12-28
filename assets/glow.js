@@ -93,6 +93,7 @@ function start() {
     gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(U.S, w / d, h / d); gl.uniform2f(U.M, o.x, o.y); gl.uniform2f(U.V, o.vx, o.vy); gl.uniform3fv(U.g, o.rgb); gl.uniform1f(U.D, d); gl.uniform1f(U.H, h); gl.uniform1f(U.F, o.F); gl.uniform1f(U.T, t % 900); gl.uniform1f(U.W, o.W); gl.uniform1f(U.A, o.A); gl.uniform1f(U.K, 1); gl.uniform1f(U.sd, o.sd);
     gl.drawArrays(gl.TRIANGLES, 0, 3); o.c.clearRect(0, 0, w, h); o.c.drawImage(cv, 0, cv.height - h, w, h, 0, 0, w, h);
+    if (!o.lit) { o.lit = true; o.b.classList.add('lit'); } // only now does the plain CSS light give way
   }
 
   addEventListener('pointermove', (e) => { eye.x = e.clientX; eye.y = e.clientY; eye.on = true; wake(); }, { passive: true });
@@ -103,7 +104,7 @@ function start() {
   // A touch marks the button (menu.js) and holds it long enough to be seen.
   const marks = new MutationObserver((ms) => { ms.forEach((m) => { const o = of.get(m.target); o.held = m.target.hasAttribute('data-press'); if (o.held) { const r = o.b.getBoundingClientRect(); o.x = eye.x - r.left; o.y = eye.y - r.top; } }); wake(); });
   list.forEach((o) => marks.observe(o.b, { attributes: true, attributeFilter: ['data-press'] }));
-  cv.addEventListener('webglcontextlost', () => { dead = true; root.classList.remove('lit'); });
-  root.classList.add('lit'); wake();
+  cv.addEventListener('webglcontextlost', () => { dead = true; list.forEach((o) => o.b.classList.remove('lit')); });
+  wake();
 }
 if (pace.chip) start();
